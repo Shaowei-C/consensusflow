@@ -22,7 +22,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddConsensusFlowPersistence(builder.Configuration, builder.Environment);
 builder.Services.AddTemplatesModule();
 builder.Services.AddCasesModule();
-builder.Services.AddAiModule();
+builder.Services.AddAiModule(builder.Configuration);
 builder.Services.AddClosureModule();
 builder.Services.AddAuditModule();
 builder.Services.AddIntegrationsModule(builder.Configuration);

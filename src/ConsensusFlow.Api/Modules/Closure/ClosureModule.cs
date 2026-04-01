@@ -1,4 +1,5 @@
 using ConsensusFlow.Api.Infrastructure.Persistence;
+using ConsensusFlow.Api.Modules.AI;
 using ConsensusFlow.Api.Modules.Audit;
 using ConsensusFlow.Api.Modules.Cases;
 using ConsensusFlow.Api.Modules.Integrations;
@@ -62,7 +63,7 @@ public static class ClosureModule
         var group = app.MapGroup("/api/cases/{caseId:guid}").WithTags("Closure");
 
         // POST /api/cases/{id}/finalize — 生成最終輸出草稿
-        group.MapPost("/finalize", async (Guid caseId, GenerateFinalOutputRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        group.MapPost("/finalize", async (Guid caseId, GenerateFinalOutputRequest request, ConsensusFlowDbContext db, IAiService aiService, CancellationToken cancellationToken) =>
         {
             var entity = await db.Cases
                 .Include(x => x.Topics)
@@ -84,11 +85,13 @@ public static class ClosureModule
                 .Select(t => new { t.Code, t.Name, t.Status, t.LastSummary, t.ConfirmedBy })
                 .ToList();
 
+            var summary = await aiService.SummarizeCaseAsync(entity, cancellationToken);
+
             var draft = new FinalOutputDraft
             {
                 Id = Guid.NewGuid(),
                 CaseId = caseId,
-                Summary = $"{entity.Title} 討論完成。共 {entity.Topics.Count} 個議題，{entity.Topics.Count(t => t.Status == CaseTopicStatus.Confirmed)} 個已確認。",
+                Summary = summary,
                 TopicConclusionsJson = System.Text.Json.JsonSerializer.Serialize(conclusions),
                 Risks = entity.Topics.Any(t => t.Status == CaseTopicStatus.Blocked) ? "有阻擋議題未解決，請確認後再結案。" : string.Empty,
                 TargetSystem = request.TargetSystem.Trim(),
