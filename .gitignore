@@ -1,1 +1,10 @@
 .omx/
+**/bin/
+**/obj/
+**/App_Data/
+.vs/
+.codex/
+frontend/
+run-claude.ps1
+run-portal-claude.ps1
+test-api.ps1

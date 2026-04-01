@@ -1,0 +1,59 @@
+Your task: bring ConsensusFlow to a complete, runnable MVP state.
+
+STEP 1: Read these files first to understand the domain and existing code:
+- docs/requirements.md
+- docs/implementation-brief-2026-04-01.md
+- All files under src/ (AppDbContext.cs, Program.cs, each Module folder)
+
+STEP 2: Build out what is missing so the project is fully runnable:
+
+1. Core entities & EF Core in each module:
+   - Templates module: Template, TemplateTopic entities
+   - Cases module: Case, CaseMessage, CaseParticipant entities
+   - Audit module: AuditEvent entity
+   - All entities mapped in AppDbContext
+   - Add EF Core migration named "InitialCreate"
+
+2. Minimal API endpoints (use MapGroup per module):
+   - POST/GET /templates
+   - POST /cases, GET /cases, GET /cases/{id}
+   - POST /cases/{id}/release
+   - POST /cases/{id}/messages
+   - POST /cases/{id}/check  (mock AI readiness check)
+   - POST /cases/{id}/finalize
+   - POST /cases/{id}/close
+   - GET /cases/{id}/audit
+
+3. Mock service stubs (console log only, no real APIs):
+   - IBotGroupService: CreateGroupAsync, InviteParticipantsAsync
+   - IWriteBackService: WriteResultAsync
+   Register both as singletons with mock implementations.
+
+4. RabbitMQ soft-wiring: if connection fails on startup, fall back silently to a no-op publisher. Do NOT crash the app if RabbitMQ is unavailable.
+
+5. Seed data: DbSeeder class that inserts 2 templates and 1 sample case on first run.
+
+6. docker-compose.yml at repo root:
+   - postgres:16 on port 5432 (db: consensusflow, user: cf, password: cf_local)
+   - rabbitmq:3-management on ports 5672 / 15672
+
+7. appsettings.json: connection strings for postgres and rabbitmq.
+
+8. README.md local run section:
+   - docker compose up -d
+   - dotnet ef database update --project src/ConsensusFlow.Api
+   - dotnet run --project src/ConsensusFlow.Api
+   - Swagger UI at https://localhost:5001/swagger
+
+STEP 3: Run "dotnet build src/ConsensusFlow.sln" and fix any compile errors.
+
+STEP 4: Commit all work in logical git commits (do not push).
+
+STEP 5: Write a project-memory update to docs/project-memory.md summarising what was built.
+
+Constraints:
+- .NET 8 Minimal API
+- No auth in first pass
+- Keep mock contracts clean (interfaces only, implementations easily swappable)
+- PostgreSQL via Npgsql.EntityFrameworkCore.PostgreSQL
+- RabbitMQ via RabbitMQ.Client (soft connection, graceful fallback)
