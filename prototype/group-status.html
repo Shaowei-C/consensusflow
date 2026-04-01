@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - 群組整合狀態</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item active"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">王</div>
+      <div><div class="user-name">王志明</div><div class="user-info">PM／發起人</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">設定 <span>›</span> 群組整合狀態</div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm">⟳ 重新整理</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- Bot 平台狀態 -->
+      <div class="card mb-16">
+        <div class="card-header">
+          <div class="card-title">Bot 平台連線狀態</div>
+        </div>
+        <div class="card-body">
+          <div class="grid-3">
+            <div style="padding:16px;background:var(--success-bg);border:1px solid var(--success-border);border-radius:var(--radius)">
+              <div style="font-size:22px;margin-bottom:6px">🤖</div>
+              <div style="font-weight:600;font-size:14px;color:var(--success)">Bot API</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">內部 Teams Bot</div>
+              <div class="mt-8">
+                <span class="badge badge-success">● 連線正常</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">最後心跳：2 分鐘前</div>
+            </div>
+            <div style="padding:16px;background:var(--success-bg);border:1px solid var(--success-border);border-radius:var(--radius)">
+              <div style="font-size:22px;margin-bottom:6px">📨</div>
+              <div style="font-weight:600;font-size:14px;color:var(--success)">訊息接收 Webhook</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">群組訊息擷取</div>
+              <div class="mt-8">
+                <span class="badge badge-success">● 運作中</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">今日接收：47 則訊息</div>
+            </div>
+            <div style="padding:16px;background:var(--warning-bg);border:1px solid var(--warning-border);border-radius:var(--radius)">
+              <div style="font-size:22px;margin-bottom:6px">🔗</div>
+              <div style="font-weight:600;font-size:14px;color:var(--warning)">ERP 寫回 API</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">採購申請模組</div>
+              <div class="mt-8">
+                <span class="badge badge-warning">⚠ 延遲偏高</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">平均回應：3.2s（過去 1h）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:20px;align-items:start">
+        <!-- 活躍群組列表 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">活躍討論群組</div>
+            <span class="badge badge-info">4 個進行中</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>群組名稱</th>
+                  <th>連結案件</th>
+                  <th>成員數</th>
+                  <th>最後活動</th>
+                  <th>狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>#cf-0031-a7730</strong></td>
+                  <td><a href="case-detail.html">CF-2024-0031</a></td>
+                  <td>5</td>
+                  <td class="td-muted">10:18 今天</td>
+                  <td><span class="badge badge-success">活躍</span></td>
+                </tr>
+                <tr>
+                  <td><strong>#cf-0030-a6620</strong></td>
+                  <td><a href="case-detail.html">CF-2024-0030</a></td>
+                  <td>4</td>
+                  <td class="td-muted">昨天 16:45</td>
+                  <td><span class="badge badge-warning">低活躍</span></td>
+                </tr>
+                <tr>
+                  <td><strong>#cf-0029-b2210</strong></td>
+                  <td><a href="case-detail.html">CF-2024-0029</a></td>
+                  <td>6</td>
+                  <td class="td-muted">今天 08:30</td>
+                  <td><span class="badge badge-success">活躍</span></td>
+                </tr>
+                <tr>
+                  <td><strong>#cf-0027-e1120</strong></td>
+                  <td><a href="case-detail.html">CF-2024-0027</a></td>
+                  <td>5</td>
+                  <td class="td-muted">2 天前</td>
+                  <td><span class="badge badge-warning">低活躍</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 群組詳情：#cf-0031-a7730 -->
+        <div>
+          <div class="card mb-16">
+            <div class="card-header">
+              <div class="card-title">#cf-0031-a7730 詳情</div>
+              <a href="case-detail.html" class="btn btn-ghost btn-sm">查看案件</a>
+            </div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px">
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">群組 ID</span>
+                  <span style="font-family:monospace;font-size:12px">grp_19:abc123@thread.tacv2</span>
+                </div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">建立時間</span>
+                  <span>2024-03-28 09:15</span>
+                </div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">總訊息數</span>
+                  <span>24 則</span>
+                </div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">連結案件</span>
+                  <span><a href="case-detail.html">CF-2024-0031</a></span>
+                </div>
+              </div>
+
+              <div class="section-title" style="font-size:13px;margin-bottom:10px">成員加入狀態</div>
+              <div class="member-row">
+                <div class="avatar avatar-blue">王</div>
+                <div class="member-info">
+                  <div class="member-name">王志明</div>
+                  <div class="member-role">製造部 PM</div>
+                </div>
+                <span class="badge badge-success">已加入</span>
+              </div>
+              <div class="member-row">
+                <div class="avatar avatar-green">陳</div>
+                <div class="member-info">
+                  <div class="member-name">陳雅婷</div>
+                  <div class="member-role">採購部</div>
+                </div>
+                <span class="badge badge-success">已加入</span>
+              </div>
+              <div class="member-row">
+                <div class="avatar avatar-orange">李</div>
+                <div class="member-info">
+                  <div class="member-name">李宇航</div>
+                  <div class="member-role">品管部</div>
+                </div>
+                <span class="badge badge-success">已加入</span>
+              </div>
+              <div class="member-row">
+                <div class="avatar avatar-purple">劉</div>
+                <div class="member-info">
+                  <div class="member-name">劉建成</div>
+                  <div class="member-role">研發部</div>
+                </div>
+                <span class="badge badge-success">已加入</span>
+              </div>
+              <div class="member-row">
+                <div class="avatar avatar-teal">張</div>
+                <div class="member-info">
+                  <div class="member-name">張嘉惠</div>
+                  <div class="member-role">財務部</div>
+                </div>
+                <span class="badge badge-warning">邀請待接受</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bot 操作記錄 -->
+      <div class="card mt-20">
+        <div class="card-header">
+          <div class="card-title">Bot 操作記錄（最近 10 筆）</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>操作</th>
+                <th>群組</th>
+                <th>案件</th>
+                <th>結果</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="td-muted">今天 10:05</td>
+                <td>自動提醒：成本議題待確認</td>
+                <td>#cf-0031-a7730</td>
+                <td><a href="case-detail.html">CF-2024-0031</a></td>
+                <td><span class="badge badge-success">成功</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">今天 09:43</td>
+                <td>AI 摘要訊息貼出</td>
+                <td>#cf-0031-a7730</td>
+                <td><a href="case-detail.html">CF-2024-0031</a></td>
+                <td><span class="badge badge-success">成功</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">今天 09:15</td>
+                <td>訊息擷取（4 則）</td>
+                <td>#cf-0029-b2210</td>
+                <td><a href="case-detail.html">CF-2024-0029</a></td>
+                <td><span class="badge badge-success">成功</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">昨天 17:30</td>
+                <td>群組建立</td>
+                <td>#cf-0033-lot417</td>
+                <td>CF-2024-0033</td>
+                <td><span class="badge badge-warning">暫時失敗，已重試</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">昨天 16:00</td>
+                <td>結案群組解散</td>
+                <td>#cf-0028-c5560</td>
+                <td>CF-2024-0028</td>
+                <td><span class="badge badge-success">成功</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">昨天 16:00</td>
+                <td>ERP 結案寫回</td>
+                <td>—</td>
+                <td>CF-2024-0028</td>
+                <td><span class="badge badge-success">成功（3.1s）</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">昨天 14:22</td>
+                <td>訊息擷取（2 則）</td>
+                <td>#cf-0031-a7730</td>
+                <td><a href="case-detail.html">CF-2024-0031</a></td>
+                <td><span class="badge badge-success">成功</span></td>
+              </tr>
+              <tr>
+                <td class="td-muted">昨天 09:01</td>
+                <td>AI 摘要訊息貼出</td>
+                <td>#cf-0031-a7730</td>
+                <td><a href="case-detail.html">CF-2024-0031</a></td>
+                <td><span class="badge badge-success">成功</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

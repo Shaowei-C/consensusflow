@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - 案件列表</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item active"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">王</div>
+      <div><div class="user-name">王志明</div><div class="user-info">PM／發起人</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">主要功能 <span>›</span> 案件列表</div>
+      <div class="topbar-actions">
+        <a href="case-create.html" class="btn btn-primary btn-sm">＋ 建立案件</a>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 篩選列 -->
+      <div class="card mb-16">
+        <div class="card-body" style="padding:14px 20px">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <input class="form-control" type="text" placeholder="搜尋案件編號或名稱…" style="width:240px">
+            <select class="form-control" style="width:130px">
+              <option>全部狀態</option>
+              <option>草稿</option>
+              <option>已發起</option>
+              <option selected>討論中</option>
+              <option>待確認</option>
+              <option>可結案</option>
+              <option>已結案</option>
+            </select>
+            <select class="form-control" style="width:130px">
+              <option>全部範本</option>
+              <option selected>COF 請購</option>
+              <option>ECN 評估</option>
+              <option>MRB 審查</option>
+            </select>
+            <select class="form-control" style="width:130px">
+              <option>全部發起人</option>
+              <option selected>王志明</option>
+              <option>陳雅婷</option>
+              <option>李宇航</option>
+            </select>
+            <button class="btn btn-secondary btn-sm">清除篩選</button>
+            <span class="text-muted text-sm" style="margin-left:auto">共 11 筆</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 案件表格 -->
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>案件編號</th>
+                <th>名稱 / 料號</th>
+                <th>範本</th>
+                <th>狀態</th>
+                <th>議題完成</th>
+                <th>發起人</th>
+                <th>建立日期</th>
+                <th>截止日期</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0033</strong></a></td>
+                <td>MRB 審查 — 批次 LOT-2024-417</td>
+                <td><span class="badge badge-purple">MRB 審查</span></td>
+                <td><span class="badge badge-gray">草稿</span></td>
+                <td><span class="text-muted text-sm">0 / 4</span></td>
+                <td>王志明</td>
+                <td class="td-muted">2024-04-01</td>
+                <td class="td-muted">2024-04-15</td>
+                <td>
+                  <a href="case-create.html" class="btn btn-secondary btn-sm">編輯</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0031</strong></a></td>
+                <td>COF 請購 — PN A7730-XR5</td>
+                <td><span class="badge badge-blue">COF 請購</span></td>
+                <td><span class="badge badge-info">討論中</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-info" style="width:40%"></div></div>
+                    <span class="text-sm text-muted">2/5</span>
+                  </div>
+                </td>
+                <td>王志明</td>
+                <td class="td-muted">2024-03-28</td>
+                <td class="td-muted" style="color:var(--warning);font-weight:500">2024-04-08</td>
+                <td>
+                  <a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0030</strong></a></td>
+                <td>COF 請購 — PN A6620-TR3</td>
+                <td><span class="badge badge-blue">COF 請購</span></td>
+                <td><span class="badge badge-info">討論中</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-info" style="width:60%"></div></div>
+                    <span class="text-sm text-muted">3/5</span>
+                  </div>
+                </td>
+                <td>林俊賢</td>
+                <td class="td-muted">2024-03-26</td>
+                <td class="td-muted">2024-04-10</td>
+                <td>
+                  <a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0029</strong></a></td>
+                <td>COF 請購 — PN B2210-QT8</td>
+                <td><span class="badge badge-blue">COF 請購</span></td>
+                <td><span class="badge badge-warning">待確認</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-warning" style="width:80%"></div></div>
+                    <span class="text-sm text-muted">4/5</span>
+                  </div>
+                </td>
+                <td>陳雅婷</td>
+                <td class="td-muted">2024-03-24</td>
+                <td class="td-muted" style="color:var(--danger);font-weight:500">2024-04-05 !</td>
+                <td>
+                  <a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0028</strong></a></td>
+                <td>COF 請購 — PN C5560-MR2</td>
+                <td><span class="badge badge-blue">COF 請購</span></td>
+                <td><span class="badge badge-success">可結案</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-success" style="width:100%"></div></div>
+                    <span class="text-sm text-muted">5/5</span>
+                  </div>
+                </td>
+                <td>李宇航</td>
+                <td class="td-muted">2024-03-20</td>
+                <td class="td-muted">2024-04-02</td>
+                <td>
+                  <a href="final-output.html" class="btn btn-success btn-sm">結案</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0027</strong></a></td>
+                <td>ECN 評估 — 零件替換 E1120-VN9</td>
+                <td><span class="badge badge-purple">ECN 評估</span></td>
+                <td><span class="badge badge-info">討論中</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-info" style="width:33%"></div></div>
+                    <span class="text-sm text-muted">2/6</span>
+                  </div>
+                </td>
+                <td>張嘉惠</td>
+                <td class="td-muted">2024-03-18</td>
+                <td class="td-muted">2024-04-12</td>
+                <td>
+                  <a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0025</strong></a></td>
+                <td>ECN 評估 — 零件替換 D8890-PK4</td>
+                <td><span class="badge badge-purple">ECN 評估</span></td>
+                <td><span class="badge badge-gray">已結案</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-success" style="width:100%"></div></div>
+                    <span class="text-sm text-muted">6/6</span>
+                  </div>
+                </td>
+                <td>張嘉惠</td>
+                <td class="td-muted">2024-03-10</td>
+                <td class="td-muted">2024-03-28</td>
+                <td>
+                  <a href="case-detail.html" class="btn btn-secondary btn-sm">檢視</a>
+                </td>
+              </tr>
+              <tr>
+                <td><a href="case-detail.html"><strong>CF-2024-0022</strong></a></td>
+                <td>COF 請購 — PN F3340-WM7</td>
+                <td><span class="badge badge-blue">COF 請購</span></td>
+                <td><span class="badge badge-gray">已結案</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar progress-bar-success" style="width:100%"></div></div>
+                    <span class="text-sm text-muted">5/5</span>
+                  </div>
+                </td>
+                <td>王志明</td>
+                <td class="td-muted">2024-03-05</td>
+                <td class="td-muted">2024-03-20</td>
+                <td>
+                  <a href="case-detail.html" class="btn btn-secondary btn-sm">檢視</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer" style="display:flex;align-items:center;justify-content:space-between">
+          <span class="text-muted text-sm">顯示 1–8，共 11 筆</span>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-secondary btn-sm" disabled>‹ 上一頁</button>
+            <button class="btn btn-primary btn-sm">1</button>
+            <button class="btn btn-secondary btn-sm">2</button>
+            <button class="btn btn-secondary btn-sm">下一頁 ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

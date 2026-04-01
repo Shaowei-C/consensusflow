@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - 表單範本管理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item active"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">王</div>
+      <div><div class="user-name">王志明</div><div class="user-info">PM／發起人</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">設定 <span>›</span> 表單範本管理</div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm">＋ 新增範本</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="grid-2" style="gap:20px;align-items:start">
+        <!-- 範本列表 -->
+        <div>
+          <div class="section-title-row">
+            <div class="section-title" style="margin:0">範本清單</div>
+            <span class="text-muted text-sm">共 4 個範本</span>
+          </div>
+
+          <div class="template-card selected mb-8">
+            <div class="flex-between">
+              <div class="template-name">📋 COF 請購</div>
+              <span class="badge badge-success">使用中</span>
+            </div>
+            <div class="template-desc">Change of Form 請購審查流程，含 5 項議題，支援 ERP 寫回</div>
+            <div class="template-meta">
+              <span class="badge badge-blue">5 議題</span>
+              <span class="badge badge-gray">已用於 7 個案件</span>
+            </div>
+          </div>
+
+          <div class="template-card mb-8">
+            <div class="flex-between">
+              <div class="template-name">🔧 ECN 評估</div>
+              <span class="badge badge-success">使用中</span>
+            </div>
+            <div class="template-desc">Engineering Change Notice 工程變更評估，含 6 項議題</div>
+            <div class="template-meta">
+              <span class="badge badge-purple">6 議題</span>
+              <span class="badge badge-gray">已用於 3 個案件</span>
+            </div>
+          </div>
+
+          <div class="template-card mb-8">
+            <div class="flex-between">
+              <div class="template-name">🔍 MRB 審查</div>
+              <span class="badge badge-success">使用中</span>
+            </div>
+            <div class="template-desc">Material Review Board 物料審查委員會流程，含 4 項議題</div>
+            <div class="template-meta">
+              <span class="badge badge-warning">4 議題</span>
+              <span class="badge badge-gray">已用於 1 個案件</span>
+            </div>
+          </div>
+
+          <div class="template-card" style="opacity:.65">
+            <div class="flex-between">
+              <div class="template-name">📝 自訂範本 A</div>
+              <span class="badge badge-gray">草稿</span>
+            </div>
+            <div class="template-desc">（尚未完成設定）</div>
+            <div class="template-meta">
+              <span class="badge badge-gray">0 議題</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 範本詳情（已選：COF 請購） -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📋 COF 請購 — 範本詳情</div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-secondary btn-sm">複製</button>
+                <button class="btn btn-secondary btn-sm">✎ 編輯</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <!-- 基本欄位 -->
+              <div class="section-title" style="font-size:13px;margin-bottom:10px">基本欄位</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:20px">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                  <span>料號（Part Number）</span>
+                  <span class="badge badge-danger">必填</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                  <span>請購部門</span>
+                  <span class="badge badge-danger">必填</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                  <span>請購目的 / 背景說明</span>
+                  <span class="badge badge-danger">必填</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                  <span>截止日期</span>
+                  <span class="badge badge-danger">必填</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                  <span>專案代碼</span>
+                  <span class="badge badge-gray">選填</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                  <span>優先程度</span>
+                  <span class="badge badge-gray">選填</span>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <!-- 議題清單 -->
+              <div class="section-title" style="font-size:13px;margin-bottom:10px">討論議題</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:20px">
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid var(--danger)">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600;font-size:13.5px">1. 技術可行性</span>
+                    <span class="badge badge-danger">必要</span>
+                  </div>
+                  <div class="text-muted text-sm mt-4">評估替換料號在技術面的可行性，包含接腳相容性、電氣特性、PCB 影響</div>
+                  <div class="text-sm mt-4" style="color:var(--text-muted)">負責部門：研發部</div>
+                </div>
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid var(--danger)">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600;font-size:13.5px">2. 時程影響評估</span>
+                    <span class="badge badge-danger">必要</span>
+                  </div>
+                  <div class="text-muted text-sm mt-4">評估替換作業所需時間及對現有出貨計畫的影響</div>
+                  <div class="text-sm mt-4" style="color:var(--text-muted)">負責部門：製造部 / PM</div>
+                </div>
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid var(--danger)">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600;font-size:13.5px">3. 品質疑慮確認</span>
+                    <span class="badge badge-danger">必要</span>
+                  </div>
+                  <div class="text-muted text-sm mt-4">品管部門確認新料符合品質標準，包含認證、測試結果</div>
+                  <div class="text-sm mt-4" style="color:var(--text-muted)">負責部門：品管部</div>
+                </div>
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid var(--danger)">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600;font-size:13.5px">4. 成本影響分析</span>
+                    <span class="badge badge-danger">必要</span>
+                  </div>
+                  <div class="text-muted text-sm mt-4">採購 / 財務確認新料的成本影響，提供正式報價或估價</div>
+                  <div class="text-sm mt-4" style="color:var(--text-muted)">負責部門：採購部 / 財務部</div>
+                </div>
+                <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid var(--border)">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-weight:600;font-size:13.5px">5. 負責人指定</span>
+                    <span class="badge badge-gray">選填</span>
+                  </div>
+                  <div class="text-muted text-sm mt-4">指定後續採購、技術驗收、品質覆核的窗口負責人</div>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <!-- 輸出格式 -->
+              <div class="section-title" style="font-size:13px;margin-bottom:10px">輸出格式 / 寫回設定</div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">輸出結構</span>
+                  <span>結案摘要 + 逐議題結論</span>
+                </div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">預設寫回系統</span>
+                  <span>ERP — 採購申請模組</span>
+                </div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">AI 輔助摘要</span>
+                  <span class="badge badge-success">啟用</span>
+                </div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">自動寫回</span>
+                  <span class="badge badge-warning">人工審核後觸發</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - 儀表板</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item active"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">王</div>
+      <div>
+        <div class="user-name">王志明</div>
+        <div class="user-info">PM／發起人</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">儀表板</div>
+      <div class="topbar-actions">
+        <a href="case-create.html" class="btn btn-primary btn-sm">＋ 建立新案件</a>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- Stats -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📂</div>
+          <div class="stat-label">進行中案件</div>
+          <div class="stat-value">5</div>
+          <div class="stat-sub">↑ 較上週 +1</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-label">待確認議題</div>
+          <div class="stat-value" style="color:var(--warning)">12</div>
+          <div class="stat-sub">3 個案件尚有未解議題</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🤖</div>
+          <div class="stat-label">今日 AI 檢核</div>
+          <div class="stat-value" style="color:var(--purple)">3</div>
+          <div class="stat-sub">最近一次：10 分鐘前</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">本月已結案</div>
+          <div class="stat-value" style="color:var(--success)">8</div>
+          <div class="stat-sub">平均歷時 4.2 天</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:20px">
+        <!-- 近期案件 -->
+        <div class="card" style="grid-column:1/3">
+          <div class="card-header">
+            <div class="card-title">近期案件</div>
+            <a href="cases.html" class="btn btn-ghost btn-sm">查看全部 →</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>案件編號</th>
+                  <th>名稱</th>
+                  <th>狀態</th>
+                  <th>議題完成</th>
+                  <th>負責人</th>
+                  <th>截止日期</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="case-detail.html">CF-2024-0031</a></td>
+                  <td>COF 請購 — PN A7730-XR5</td>
+                  <td><span class="badge badge-info">討論中</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="progress" style="width:80px"><div class="progress-bar progress-bar-info" style="width:40%"></div></div>
+                      <span class="text-muted text-sm">2/5</span>
+                    </div>
+                  </td>
+                  <td>王志明</td>
+                  <td>2024-04-08</td>
+                  <td><a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a></td>
+                </tr>
+                <tr>
+                  <td><a href="case-detail.html">CF-2024-0029</a></td>
+                  <td>COF 請購 — PN B2210-QT8</td>
+                  <td><span class="badge badge-warning">待確認</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="progress" style="width:80px"><div class="progress-bar progress-bar-warning" style="width:80%"></div></div>
+                      <span class="text-muted text-sm">4/5</span>
+                    </div>
+                  </td>
+                  <td>陳雅婷</td>
+                  <td>2024-04-05</td>
+                  <td><a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a></td>
+                </tr>
+                <tr>
+                  <td><a href="case-detail.html">CF-2024-0028</a></td>
+                  <td>COF 請購 — PN C5560-MR2</td>
+                  <td><span class="badge badge-success">可結案</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="progress" style="width:80px"><div class="progress-bar progress-bar-success" style="width:100%"></div></div>
+                      <span class="text-muted text-sm">5/5</span>
+                    </div>
+                  </td>
+                  <td>李宇航</td>
+                  <td>2024-04-02</td>
+                  <td><a href="final-output.html" class="btn btn-success btn-sm">結案</a></td>
+                </tr>
+                <tr>
+                  <td><a href="case-detail.html">CF-2024-0025</a></td>
+                  <td>ECN 評估 — 零件替換 D8890</td>
+                  <td><span class="badge badge-gray">已結案</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="progress" style="width:80px"><div class="progress-bar progress-bar-success" style="width:100%"></div></div>
+                      <span class="text-muted text-sm">6/6</span>
+                    </div>
+                  </td>
+                  <td>張嘉惠</td>
+                  <td>2024-03-28</td>
+                  <td><a href="case-detail.html" class="btn btn-secondary btn-sm">查看</a></td>
+                </tr>
+                <tr>
+                  <td><a href="case-create.html">CF-2024-0033</a></td>
+                  <td>MRB 審查 — 批次 LOT-2024-417</td>
+                  <td><span class="badge badge-gray">草稿</span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="progress" style="width:80px"><div class="progress-bar" style="width:0%"></div></div>
+                      <span class="text-muted text-sm">0/4</span>
+                    </div>
+                  </td>
+                  <td>王志明</td>
+                  <td>2024-04-15</td>
+                  <td><a href="case-create.html" class="btn btn-secondary btn-sm">編輯</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:20px;margin-top:20px">
+        <!-- 待辦事項 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚠️ 待處理事項</div>
+          </div>
+          <div class="card-body" style="padding-top:10px">
+            <div class="activity-item">
+              <div class="activity-dot orange"></div>
+              <div class="activity-text">
+                <strong>CF-2024-0031</strong> — 成本影響議題尚無人認領確認
+              </div>
+              <div class="activity-time">1h 前</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot orange"></div>
+              <div class="activity-text">
+                <strong>CF-2024-0029</strong> — AI 偵測到衝突陳述，需人工確認
+              </div>
+              <div class="activity-time">3h 前</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot" style="background:var(--success)"></div>
+              <div class="activity-text">
+                <strong>CF-2024-0028</strong> — 所有議題已確認，可執行結案
+              </div>
+              <div class="activity-time">昨天</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot"></div>
+              <div class="activity-text">
+                <strong>CF-2024-0033</strong> — 草稿待補齊必填欄位後發起討論
+              </div>
+              <div class="activity-time">昨天</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最近活動 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 最近活動</div>
+          </div>
+          <div class="card-body" style="padding-top:10px">
+            <div class="activity-item">
+              <div class="activity-dot purple"></div>
+              <div class="activity-text">AI 完成 CF-2024-0031 議題檢核，發現 2 項待補</div>
+              <div class="activity-time">10m</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot green"></div>
+              <div class="activity-text">李宇航 確認了「品質疑慮」議題（CF-2024-0028）</div>
+              <div class="activity-time">32m</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot"></div>
+              <div class="activity-text">陳雅婷 在 CF-2024-0029 發送了新訊息</div>
+              <div class="activity-time">1h</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot green"></div>
+              <div class="activity-text">系統 建立討論群組 #cf-0031-a7730</div>
+              <div class="activity-time">2h</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot orange"></div>
+              <div class="activity-text">CF-2024-0025 結案，群組已解散</div>
+              <div class="activity-time">昨天</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

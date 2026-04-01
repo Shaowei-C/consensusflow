@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - 最終輸出／結案</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item active"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">李</div>
+      <div><div class="user-name">李宇航</div><div class="user-info">品管部／案件協調者</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb"><a href="cases.html">案件列表</a> <span>›</span> <a href="case-detail.html">CF-2024-0028</a> <span>›</span> 最終輸出 / 結案</div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm">⬇ 下載 PDF</button>
+        <button class="btn btn-secondary btn-sm">{ } 匯出 JSON</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="tabs">
+        <a href="case-detail.html" class="tab">概覽</a>
+        <a href="topic-tracking.html" class="tab">議題追蹤</a>
+        <a href="message-timeline.html" class="tab">訊息時間軸</a>
+        <a href="ai-check.html" class="tab">AI 檢核</a>
+        <a href="final-output.html" class="tab active">最終輸出</a>
+      </div>
+
+      <!-- 狀態提示：本案件示範「可結案」狀態 -->
+      <div class="callout callout-success mb-16">
+        <span class="callout-icon">✅</span>
+        <div>
+          <strong>CF-2024-0028 已達可結案條件</strong> — 所有 5 項議題均已確認，無衝突標記，可執行最終輸出與結案。
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:20px;align-items:start">
+        <!-- 左：最終輸出預覽 -->
+        <div style="grid-column:1/2">
+          <div class="card mb-16">
+            <div class="card-header">
+              <div class="card-title">最終輸出預覽（AI 草稿 + 人工確認）</div>
+              <button class="btn btn-ghost btn-sm">✎ 編輯</button>
+            </div>
+            <div class="card-body">
+              <div class="output-section">
+                <div class="output-key">案件編號 / 名稱</div>
+                <div class="output-val"><strong>CF-2024-0028</strong> — COF 請購 PN C5560-MR2</div>
+              </div>
+              <div class="output-section">
+                <div class="output-key">結案日期</div>
+                <div class="output-val">2024-04-02</div>
+              </div>
+              <div class="output-section">
+                <div class="output-key">結論摘要</div>
+                <div class="output-val">C5560-MR2 料號替換評估完成，技術、時程、品質、成本四項指標均通過審查，決定核准採購並於 Q2 內完成物料切換。</div>
+              </div>
+              <div class="output-section">
+                <div class="output-key">逐議題確認結論</div>
+                <div class="output-val">
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+                    <div style="padding:8px 12px;background:var(--success-bg);border-radius:var(--radius-sm);border-left:3px solid var(--success)">
+                      <div style="font-weight:600;font-size:13px">1. 技術可行性</div>
+                      <div style="font-size:13px;margin-top:2px">C5560-MR2 接腳相容 C5500 系列，電氣特性符合規格，可直接替換，無需 PCB 變更。</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">確認人：劉建成 ・ 2024-03-22 ・ <span class="badge badge-success" style="font-size:10px">人工確認</span></div>
+                    </div>
+                    <div style="padding:8px 12px;background:var(--success-bg);border-radius:var(--radius-sm);border-left:3px solid var(--success)">
+                      <div style="font-weight:600;font-size:13px">2. 時程影響評估</div>
+                      <div style="font-size:13px;margin-top:2px">替換作業預計 2 週完成，4/10 物料切換完畢，不影響 Q2 主要交貨計畫。</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">確認人：王志明 ・ 2024-03-23 ・ <span class="badge badge-success" style="font-size:10px">人工確認</span></div>
+                    </div>
+                    <div style="padding:8px 12px;background:var(--success-bg);border-radius:var(--radius-sm);border-left:3px solid var(--success)">
+                      <div style="font-weight:600;font-size:13px">3. 品質疑慮確認</div>
+                      <div style="font-size:13px;margin-top:2px">批量可靠度測試通過，AQL 0.65 抽樣合格，符合 IPC-A-610E 標準，品質無虞。</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">確認人：李宇航 ・ 2024-03-27 ・ <span class="badge badge-success" style="font-size:10px">人工確認</span></div>
+                    </div>
+                    <div style="padding:8px 12px;background:var(--success-bg);border-radius:var(--radius-sm);border-left:3px solid var(--success)">
+                      <div style="font-weight:600;font-size:13px">4. 成本影響分析</div>
+                      <div style="font-size:13px;margin-top:2px">單價較 C5500 漲幅 6.2%，年度採購成本增加約 NT$48,000，財務已核准，可接受。</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">確認人：張嘉惠 ・ 2024-03-28 ・ <span class="badge badge-purple" style="font-size:10px">AI 輔助確認</span></div>
+                    </div>
+                    <div style="padding:8px 12px;background:var(--success-bg);border-radius:var(--radius-sm);border-left:3px solid var(--success)">
+                      <div style="font-weight:600;font-size:13px">5. 負責人指定</div>
+                      <div style="font-size:13px;margin-top:2px">採購窗口：陳雅婷；技術驗收：劉建成；品質覆核：李宇航。</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">確認人：王志明 ・ 2024-04-01 ・ <span class="badge badge-success" style="font-size:10px">人工確認</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="output-section">
+                <div class="output-key">待追蹤風險（結案後）</div>
+                <div class="output-val">供應商 Lead time 在旺季可能延長至 8 天，建議維持安全庫存 2 週。</div>
+              </div>
+              <div class="output-section">
+                <div class="output-key">寫回目標系統</div>
+                <div class="output-val">ERP — 採購申請模組（COF 審核表 #COF-20240402-017）</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：結案流程 -->
+        <div>
+          <div class="card mb-16">
+            <div class="card-header"><div class="card-title">結案前清單</div></div>
+            <div class="card-body">
+              <ul class="checklist">
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">所有必要議題已確認</div>
+                    <div class="check-sub">5 / 5 議題完成</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">無 AI 標記的衝突陳述</div>
+                    <div class="check-sub">最後一次 AI 檢核結果清潔</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">最終輸出草稿已審閱</div>
+                    <div class="check-sub">協調者 李宇航 已確認</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">寫回目標系統已設定</div>
+                    <div class="check-sub">ERP COF 審核表</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">所有參與者已在群組確認</div>
+                    <div class="check-sub">5 / 5 人已回覆</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card mb-16">
+            <div class="card-header"><div class="card-title">寫回設定</div></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">目標系統</label>
+                <select class="form-control">
+                  <option selected>ERP — 採購申請模組</option>
+                  <option>MES — 物料切換單</option>
+                  <option>手動下載 / 匯出</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">單據編號</label>
+                <input class="form-control" type="text" value="COF-20240402-017">
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">執行結案</div></div>
+            <div class="card-body">
+              <p class="text-muted text-sm mb-16">執行結案後，系統將：<br>① 寫回最終結論至 ERP<br>② 解散討論群組 #cf-0028-c5560<br>③ 將案件標記為「已結案」並封存</p>
+              <button class="btn btn-success w-full" style="justify-content:center;padding:10px">
+                ✓ 確認送出並結案
+              </button>
+              <div class="text-muted text-sm" style="text-align:center;margin-top:8px">
+                結案後仍可查閱訊息紀錄，不可再修改
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

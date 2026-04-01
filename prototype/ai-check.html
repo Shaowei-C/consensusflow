@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - AI 待辦檢核</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item active"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">王</div>
+      <div><div class="user-name">王志明</div><div class="user-info">PM／發起人</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb"><a href="cases.html">案件列表</a> <span>›</span> <a href="case-detail.html">CF-2024-0031</a> <span>›</span> AI 待辦檢核</div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm">🤖 重新執行 AI 檢核</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="tabs">
+        <a href="case-detail.html" class="tab">概覽</a>
+        <a href="topic-tracking.html" class="tab">議題追蹤</a>
+        <a href="message-timeline.html" class="tab">訊息時間軸</a>
+        <a href="ai-check.html" class="tab active">AI 檢核</a>
+        <a href="final-output.html" class="tab">最終輸出</a>
+      </div>
+
+      <!-- 檢核標頭 -->
+      <div class="card mb-16">
+        <div class="card-body">
+          <div class="flex-between">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px">🤖 AI 檢核報告</div>
+              <div class="text-muted text-sm">案件 CF-2024-0031 ・ 執行時間：2024-04-01 09:43 ・ 分析訊息：24 則</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:24px;font-weight:700;color:var(--warning)">未就緒</div>
+              <div class="text-muted text-sm">結案條件尚未全部滿足</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;gap:20px;font-size:13px">
+            <div style="text-align:center">
+              <div style="font-size:22px;font-weight:700;color:var(--success)">2</div>
+              <div class="text-muted">已確認</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:22px;font-weight:700;color:var(--info)">1</div>
+              <div class="text-muted">AI 追蹤中</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:22px;font-weight:700;color:var(--warning)">1</div>
+              <div class="text-muted">待補充</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:22px;font-weight:700;color:var(--text-light)">1</div>
+              <div class="text-muted">未開始</div>
+            </div>
+            <div style="border-left:1px solid var(--border);padding-left:20px;text-align:center">
+              <div style="font-size:22px;font-weight:700;color:var(--danger)">1</div>
+              <div class="text-muted">衝突標記</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:20px;align-items:start">
+        <div>
+          <!-- 逐議題結果 -->
+          <div class="card mb-16">
+            <div class="card-header"><div class="card-title">逐議題 AI 分析</div></div>
+            <div class="card-body" style="padding-top:12px">
+
+              <div class="ai-result-item resolved">
+                <div class="ai-result-title">✅ 技術可行性 — 已確認</div>
+                <div class="ai-result-body">劉建成明確陳述接腳相容、電氣特性符合規格，可直接替換，無需修改電路板。</div>
+                <div class="confidence">
+                  <span class="text-muted">信心度</span>
+                  <div class="conf-bar"><div class="conf-fill" style="width:95%;background:var(--success)"></div></div>
+                  <span style="color:var(--success);font-weight:600">95%</span>
+                  <span class="badge badge-success" style="font-size:11px">已由人工確認</span>
+                </div>
+              </div>
+
+              <div class="ai-result-item resolved">
+                <div class="ai-result-title">✅ 時程影響評估 — 已確認</div>
+                <div class="ai-result-body">王志明確認替換作業 2 週完成，不影響 Q2 出貨，4/15 前物料切換完畢。</div>
+                <div class="confidence">
+                  <span class="text-muted">信心度</span>
+                  <div class="conf-bar"><div class="conf-fill" style="width:98%;background:var(--success)"></div></div>
+                  <span style="color:var(--success);font-weight:600">98%</span>
+                  <span class="badge badge-success" style="font-size:11px">已由人工確認</span>
+                </div>
+              </div>
+
+              <div class="ai-result-item pending">
+                <div class="ai-result-title">⏳ 品質疑慮確認 — 初步回應，待正式確認</div>
+                <div class="ai-result-body">李宇航提供初步評估符合 IPC-A-610E，但批量可靠度測試尚未完成，預計 4/3 給出正式結論。目前無法完全確認。</div>
+                <div class="confidence">
+                  <span class="text-muted">信心度</span>
+                  <div class="conf-bar"><div class="conf-fill" style="width:72%"></div></div>
+                  <span style="color:var(--accent);font-weight:600">72%</span>
+                  <span class="badge badge-warning" style="font-size:11px">等待正式確認</span>
+                </div>
+                <div class="mt-8">
+                  <button class="btn btn-secondary btn-sm">查看相關訊息</button>
+                  <button class="btn btn-primary btn-sm" style="margin-left:6px">人工確認此議題</button>
+                </div>
+              </div>
+
+              <div class="ai-result-item risk">
+                <div class="ai-result-title">⚠️ 成本影響分析 — 無有效回應</div>
+                <div class="ai-result-body">群組內尚無明確的成本數字或確認聲明，陳雅婷提及週四給報價，但尚未實際提供。此為必要議題，屬於結案阻擋項。</div>
+                <div class="mt-8">
+                  <button class="btn btn-danger btn-sm">📢 發送提醒至群組</button>
+                </div>
+              </div>
+
+              <div class="ai-result-item" style="border-left-color:var(--text-light)">
+                <div class="ai-result-title" style="color:var(--text-muted)">○ 負責人指定 — 未開始（選填）</div>
+                <div class="ai-result-body">尚無相關訊息，此為選填議題。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <!-- 衝突偵測 -->
+          <div class="card mb-16">
+            <div class="card-header">
+              <div class="card-title">🔍 衝突與模糊偵測</div>
+            </div>
+            <div class="card-body">
+              <div class="callout callout-danger mb-16">
+                <span class="callout-icon">⚡</span>
+                <div>
+                  <strong>偵測到 1 項潛在衝突</strong><br>
+                  <span style="font-size:12.5px">需人工確認後才可繼續進行結案流程。</span>
+                </div>
+              </div>
+              <div class="ai-result-item risk">
+                <div class="ai-result-title">成本議題：陳述前後不一致</div>
+                <div class="ai-result-body">
+                  陳雅婷 3/29 提及「Lead time 5 天」，但 4/1 訊息中又提到「週四才能給數字」，兩者之間對供應商現況的陳述有落差，建議釐清是否已確認到貨期。
+                </div>
+                <div class="mt-8">
+                  <button class="btn btn-secondary btn-sm">查看原始訊息</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI 建議的後續問題 -->
+          <div class="card mb-16">
+            <div class="card-header">
+              <div class="card-title">💬 AI 建議追問</div>
+            </div>
+            <div class="card-body" style="padding-top:10px">
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div style="padding:10px 12px;background:var(--purple-bg);border:1px solid var(--purple-border);border-radius:var(--radius-sm);font-size:13px">
+                  <div style="font-weight:600;color:var(--purple);margin-bottom:4px">對李宇航（品管）</div>
+                  「批量可靠度測試預計 4/3 完成，請問測試項目包含哪些？測試結果有無暫時替代方案若不通過？」
+                  <div class="mt-8"><button class="btn btn-secondary btn-sm">貼到群組</button></div>
+                </div>
+                <div style="padding:10px 12px;background:var(--purple-bg);border:1px solid var(--purple-border);border-radius:var(--radius-sm);font-size:13px">
+                  <div style="font-weight:600;color:var(--purple);margin-bottom:4px">對陳雅婷（採購）</div>
+                  「A7730-XR5 的正式報價預計週四（4/4）提供，請確認報價含稅、含運費，並附上供應商庫存數量。」
+                  <div class="mt-8"><button class="btn btn-secondary btn-sm">貼到群組</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 結案就緒度 -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">結案就緒度評估</div></div>
+            <div class="card-body">
+              <ul class="checklist">
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">技術可行性已確認</div>
+                    <div class="check-sub">劉建成 3/29 確認</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-done">✅</span>
+                  <div>
+                    <div class="check-label">時程影響已確認</div>
+                    <div class="check-sub">王志明 3/29 確認</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-pending">⏳</span>
+                  <div>
+                    <div class="check-label">品質疑慮待正式確認</div>
+                    <div class="check-sub">等待 4/3 批量測試結果</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-fail">❌</span>
+                  <div>
+                    <div class="check-label">成本影響尚無確認</div>
+                    <div class="check-sub">報價待提供（預計 4/4）</div>
+                  </div>
+                </li>
+                <li>
+                  <span class="check-icon check-fail">❌</span>
+                  <div>
+                    <div class="check-label">衝突陳述尚未釐清</div>
+                    <div class="check-sub">成本議題前後陳述不一致</div>
+                  </div>
+                </li>
+              </ul>
+              <div class="divider"></div>
+              <button class="btn btn-secondary w-full" disabled>尚不可結案（3 項未完成）</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

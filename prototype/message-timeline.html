@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsensusFlow - 訊息時間軸</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="index.html" class="nav-item"><span class="icon">▦</span>儀表板</a>
+    <a href="cases.html" class="nav-item"><span class="icon">☰</span>案件列表</a>
+    <a href="case-create.html" class="nav-item"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="case-detail.html" class="nav-item"><span class="icon">◉</span>案件詳情</a>
+    <a href="topic-tracking.html" class="nav-item"><span class="icon">◈</span>議題追蹤</a>
+    <a href="message-timeline.html" class="nav-item active"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="ai-check.html" class="nav-item"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="final-output.html" class="nav-item"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="templates.html" class="nav-item"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="group-status.html" class="nav-item"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">王</div>
+      <div><div class="user-name">王志明</div><div class="user-info">PM／發起人</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb"><a href="cases.html">案件列表</a> <span>›</span> <a href="case-detail.html">CF-2024-0031</a> <span>›</span> 訊息時間軸</div>
+      <div class="topbar-actions">
+        <select class="form-control" style="width:140px;font-size:12.5px;padding:5px 10px">
+          <option>全部議題</option>
+          <option>技術可行性</option>
+          <option>時程影響</option>
+          <option>品質疑慮</option>
+          <option>成本影響</option>
+        </select>
+        <select class="form-control" style="width:120px;font-size:12.5px;padding:5px 10px">
+          <option>全部成員</option>
+          <option>王志明</option>
+          <option>陳雅婷</option>
+          <option>李宇航</option>
+          <option>劉建成</option>
+          <option>張嘉惠</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="tabs">
+        <a href="case-detail.html" class="tab">概覽</a>
+        <a href="topic-tracking.html" class="tab">議題追蹤</a>
+        <a href="message-timeline.html" class="tab active">訊息時間軸</a>
+        <a href="ai-check.html" class="tab">AI 檢核</a>
+        <a href="final-output.html" class="tab">最終輸出</a>
+      </div>
+
+      <div class="grid-2" style="gap:20px;align-items:start">
+        <div style="grid-column:1/2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">群組訊息紀錄 — #cf-0031-a7730</div>
+              <span class="text-muted text-sm">共 24 則訊息</span>
+            </div>
+            <div class="card-body">
+
+              <!-- 2024-03-28 -->
+              <div style="text-align:center;font-size:12px;color:var(--text-light);margin-bottom:16px">
+                — 2024-03-28 —
+              </div>
+              <div class="timeline">
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-gray"></div>
+                  <div class="timeline-time">09:15 ・ 系統</div>
+                  <div class="timeline-msg-card system-msg">
+                    ＊ 案件 CF-2024-0031「COF 請購 — PN A7730-XR5」已建立，討論群組正式開放。<br>
+                    ＊ 必要議題共 5 項，請各負責人於 2024-04-08 前確認。
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-time">09:30 ・ 王志明</div>
+                  <div class="timeline-body"><span class="timeline-sender">王志明</span></div>
+                  <div class="timeline-msg-card">
+                    大家好，A7700 已確認停產，請各部門評估 A7730-XR5 替換可行性，謝謝。
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-success"></div>
+                  <div class="timeline-time">11:15 ・ 劉建成</div>
+                  <div class="timeline-body"><span class="timeline-sender">劉建成（研發部）</span></div>
+                  <div class="timeline-msg-card">
+                    技術面我先看了一下，A7730-XR5 接腳和 A7700 完全相容，電氣特性 Vcc/GND/SDA/SCL 都在範圍內，可以直接換，不用改電路板。
+                  </div>
+                  <div><span class="msg-tag">🏷 技術可行性</span></div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-success"></div>
+                  <div class="timeline-time">14:30 ・ 劉建成</div>
+                  <div class="timeline-body"><span class="timeline-sender">劉建成（研發部）</span></div>
+                  <div class="timeline-msg-card">
+                    正式確認：技術可行，無需 PCB 變更，可直接替換。
+                  </div>
+                  <div><span class="msg-tag">🏷 技術可行性</span></div>
+                </div>
+
+              </div>
+
+              <!-- 2024-03-29 -->
+              <div style="text-align:center;font-size:12px;color:var(--text-light);margin:16px 0">
+                — 2024-03-29 —
+              </div>
+              <div class="timeline">
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-success"></div>
+                  <div class="timeline-time">09:00 ・ 王志明</div>
+                  <div class="timeline-body"><span class="timeline-sender">王志明（製造部）</span></div>
+                  <div class="timeline-msg-card">
+                    時程這邊我確認了，替換作業在現有產線安排下 2 週可完成，不影響 Q2 交貨，4/15 前物料切換完畢即可。
+                  </div>
+                  <div><span class="msg-tag">🏷 時程影響</span></div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-purple"></div>
+                  <div class="timeline-time">09:01 ・ AI 助理</div>
+                  <div class="timeline-msg-card ai-msg">
+                    🤖 <strong>AI 摘要：</strong>時程議題已確認，切換期限 4/15，不影響 Q2 交貨節奏。已標記議題為「已確認」。
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-time">14:22 ・ 陳雅婷</div>
+                  <div class="timeline-body"><span class="timeline-sender">陳雅婷（採購部）</span></div>
+                  <div class="timeline-msg-card">
+                    供應商那邊已確認有現貨，Lead time 5 天，價格我週四可以給正式報價單。
+                  </div>
+                  <div><span class="msg-tag">🏷 成本影響</span></div>
+                </div>
+
+              </div>
+
+              <!-- 2024-04-01 -->
+              <div style="text-align:center;font-size:12px;color:var(--text-light);margin:16px 0">
+                — 2024-04-01 —
+              </div>
+              <div class="timeline">
+
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-time">09:42 ・ 李宇航</div>
+                  <div class="timeline-body"><span class="timeline-sender">李宇航（品管部）</span></div>
+                  <div class="timeline-msg-card">
+                    品質方面初步評估 A7730-XR5 符合 IPC-A-610E 標準，外觀與焊接性測試通過。不過批量可靠度測試還沒做，預計 4/3 給出正式結論。
+                  </div>
+                  <div><span class="msg-tag">🏷 品質疑慮</span></div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-purple"></div>
+                  <div class="timeline-time">09:43 ・ AI 助理</div>
+                  <div class="timeline-msg-card ai-msg">
+                    🤖 <strong>AI 摘要：</strong>品質議題有初步回應，信心度 72%，批量測試結果待補充（4/3）。目前標記為「討論中」，需等正式確認。
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot dot-warning"></div>
+                  <div class="timeline-time">10:05 ・ 王志明</div>
+                  <div class="timeline-body"><span class="timeline-sender">王志明（製造部）</span></div>
+                  <div class="timeline-msg-card">
+                    成本這邊有人可以先估一下嗎？這個是 gate 項目，截止 4/8 前需要確認。
+                  </div>
+                  <div><span class="msg-tag">🏷 成本影響</span></div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-time">10:18 ・ 陳雅婷</div>
+                  <div class="timeline-body"><span class="timeline-sender">陳雅婷（採購部）</span></div>
+                  <div class="timeline-msg-card">
+                    我這週可以拉供應商報價，週四（4/4）前給數字，比 A7700 預估漲幅不會超過 8%。
+                  </div>
+                  <div><span class="msg-tag">🏷 成本影響</span></div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：摘要 -->
+        <div>
+          <div class="card mb-16">
+            <div class="card-header"><div class="card-title">訊息統計</div></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px">
+                <div class="flex-between"><span class="text-muted">總訊息數</span><strong>24</strong></div>
+                <div class="flex-between"><span class="text-muted">人工訊息</span><strong>20</strong></div>
+                <div class="flex-between"><span class="text-muted">AI 摘要</span><strong>4</strong></div>
+                <div class="flex-between"><span class="text-muted">有效議題標記</span><strong>16</strong></div>
+                <div class="flex-between"><span class="text-muted">最後更新</span><strong>今天 10:18</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">議題訊息分佈</div></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+                <div>
+                  <div class="flex-between mb-4"><span>技術可行性</span><span class="text-muted">×4</span></div>
+                  <div class="progress"><div class="progress-bar progress-bar-success" style="width:100%"></div></div>
+                </div>
+                <div>
+                  <div class="flex-between mb-4"><span>時程影響</span><span class="text-muted">×3</span></div>
+                  <div class="progress"><div class="progress-bar progress-bar-success" style="width:75%"></div></div>
+                </div>
+                <div>
+                  <div class="flex-between mb-4"><span>品質疑慮</span><span class="text-muted">×6</span></div>
+                  <div class="progress"><div class="progress-bar progress-bar-info" style="width:60%"></div></div>
+                </div>
+                <div>
+                  <div class="flex-between mb-4"><span>成本影響</span><span class="text-muted">×3</span></div>
+                  <div class="progress"><div class="progress-bar progress-bar-warning" style="width:30%"></div></div>
+                </div>
+                <div>
+                  <div class="flex-between mb-4"><span>負責人指定</span><span class="text-muted">×0</span></div>
+                  <div class="progress"><div class="progress-bar" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
