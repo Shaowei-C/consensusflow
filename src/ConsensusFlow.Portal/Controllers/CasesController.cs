@@ -1,0 +1,183 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using ConsensusFlow.Portal.Models.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ConsensusFlow.Portal.Controllers;
+
+[Route("cases")]
+public class CasesController(IHttpClientFactory httpClientFactory) : Controller
+{
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+    private HttpClient Api => httpClientFactory.CreateClient("ApiClient");
+
+    // GET /cases
+    [HttpGet("")]
+    public async Task<IActionResult> Index()
+    {
+        var vm = new CasesIndexViewModel();
+        try
+        {
+            vm.Cases = await Api.GetFromJsonAsync<List<CaseSummaryContract>>("/api/cases", JsonOpts) ?? [];
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // GET /cases/create
+    [HttpGet("create")]
+    public async Task<IActionResult> Create()
+    {
+        var vm = new CreateCaseViewModel();
+        try
+        {
+            vm.Templates = await Api.GetFromJsonAsync<List<TemplateSummaryContract>>("/api/templates", JsonOpts) ?? [];
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // POST /cases/create
+    [HttpPost("create")]
+    public async Task<IActionResult> Create(CreateCaseFormModel form)
+    {
+        var payload = new
+        {
+            templateVersionId = form.TemplateVersionId,
+            partNumber = form.PartNumber,
+            requestingDepartment = form.RequestingDepartment,
+            background = form.Background,
+            dueDate = form.DueDate,
+            initiatorName = form.InitiatorName,
+            projectCode = form.ProjectCode,
+            priority = form.Priority,
+            title = form.Title
+        };
+
+        try
+        {
+            var resp = await Api.PostAsJsonAsync("/api/cases", payload, JsonOpts);
+            if (resp.IsSuccessStatusCode)
+            {
+                var created = await resp.Content.ReadFromJsonAsync<CaseDetailContract>(JsonOpts);
+                if (created is not null)
+                    return RedirectToAction(nameof(Detail), new { id = created.Id });
+            }
+
+            var err = await resp.Content.ReadAsStringAsync();
+            ModelState.AddModelError(string.Empty, $"建立失敗：{err}");
+        }
+        catch (Exception ex)
+        {
+            ModelState.AddModelError(string.Empty, $"API 錯誤：{ex.Message}");
+        }
+
+        var vm = new CreateCaseViewModel { Form = form };
+        try { vm.Templates = await Api.GetFromJsonAsync<List<TemplateSummaryContract>>("/api/templates", JsonOpts) ?? []; }
+        catch { }
+        return View(vm);
+    }
+
+    // GET /cases/{id}
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Detail(Guid id)
+    {
+        var vm = new CaseDetailViewModel();
+        try
+        {
+            vm.Case = await Api.GetFromJsonAsync<CaseDetailContract>($"/api/cases/{id}", JsonOpts);
+            vm.RecentMessages = await Api.GetFromJsonAsync<List<GroupMessageContract>>($"/api/cases/{id}/messages", JsonOpts) ?? [];
+            vm.LatestAiEvaluation = await GetOrNull<AiEvaluationContract>($"/api/cases/{id}/ai/latest");
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // GET /cases/{id}/topics
+    [HttpGet("{id:guid}/topics")]
+    public async Task<IActionResult> Topics(Guid id)
+    {
+        var vm = new CaseTopicsViewModel();
+        try { vm.Case = await Api.GetFromJsonAsync<CaseDetailContract>($"/api/cases/{id}", JsonOpts); }
+        catch { }
+        return View(vm);
+    }
+
+    // GET /cases/{id}/timeline
+    [HttpGet("{id:guid}/timeline")]
+    public async Task<IActionResult> Timeline(Guid id)
+    {
+        var vm = new CaseTimelineViewModel();
+        try
+        {
+            vm.Case = await Api.GetFromJsonAsync<CaseDetailContract>($"/api/cases/{id}", JsonOpts);
+            vm.Messages = await Api.GetFromJsonAsync<List<GroupMessageContract>>($"/api/cases/{id}/messages", JsonOpts) ?? [];
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // GET /cases/{id}/ai-check
+    [HttpGet("{id:guid}/ai-check")]
+    public async Task<IActionResult> AiCheck(Guid id)
+    {
+        var vm = new CaseAiCheckViewModel();
+        try
+        {
+            vm.Case = await Api.GetFromJsonAsync<CaseDetailContract>($"/api/cases/{id}", JsonOpts);
+            vm.LatestEvaluation = await GetOrNull<AiEvaluationContract>($"/api/cases/{id}/ai/latest");
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // POST /cases/{id}/ai-check
+    [HttpPost("{id:guid}/ai-check")]
+    public async Task<IActionResult> AiCheckRun(Guid id, string requestedBy = "Portal")
+    {
+        try
+        {
+            await Api.PostAsJsonAsync($"/api/cases/{id}/ai/check", new { requestedBy }, JsonOpts);
+        }
+        catch { }
+        return RedirectToAction(nameof(AiCheck), new { id });
+    }
+
+    // GET /cases/{id}/final-output
+    [HttpGet("{id:guid}/final-output")]
+    public async Task<IActionResult> FinalOutput(Guid id)
+    {
+        var vm = new CaseFinalOutputViewModel();
+        try
+        {
+            vm.Case = await Api.GetFromJsonAsync<CaseDetailContract>($"/api/cases/{id}", JsonOpts);
+            vm.Draft = await GetOrNull<FinalOutputDraftContract>($"/api/cases/{id}/finalize");
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // POST /cases/{id}/final-output（結案）
+    [HttpPost("{id:guid}/final-output")]
+    public async Task<IActionResult> FinalOutputClose(Guid id, string requestedBy = "Portal")
+    {
+        try
+        {
+            await Api.PostAsJsonAsync($"/api/cases/{id}/close", new { requestedBy }, JsonOpts);
+        }
+        catch { }
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    private async Task<T?> GetOrNull<T>(string url) where T : class
+    {
+        try
+        {
+            var resp = await Api.GetAsync(url);
+            if (resp.IsSuccessStatusCode)
+                return await resp.Content.ReadFromJsonAsync<T>(JsonOpts);
+        }
+        catch { }
+        return null;
+    }
+}

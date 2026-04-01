@@ -1,0 +1,60 @@
+@model CaseTimelineViewModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c is not null ? $"{c.CaseNumber} — 訊息時間軸" : "訊息時間軸";
+    ViewData["NavActive"] = "CasesTimeline";
+}
+
+@if (c is null)
+{
+  <header class="topbar"><div class="topbar-title">找不到案件</div></header>
+  <div class="content"><div class="callout callout-danger"><span class="callout-icon">✕</span><div>API 無法連線或案件不存在。</div></div></div>
+  return;
+}
+
+<header class="topbar">
+  <div class="breadcrumb"><a href="/cases">案件列表</a> <span>›</span> <a href="/cases/@c.Id">@c.CaseNumber</a> <span>›</span> 訊息時間軸</div>
+</header>
+
+<div class="content">
+  <div class="tabs">
+    <a href="/cases/@c.Id" class="tab">概覽</a>
+    <a href="/cases/@c.Id/topics" class="tab">議題追蹤</a>
+    <a href="/cases/@c.Id/timeline" class="tab active">訊息時間軸</a>
+    <a href="/cases/@c.Id/ai-check" class="tab">AI 檢核</a>
+    <a href="/cases/@c.Id/final-output" class="tab">最終輸出</a>
+  </div>
+
+  @if (!Model.Messages.Any())
+  {
+    <div class="card"><div class="card-body"><p class="text-muted text-sm">尚無群組訊息</p></div></div>
+  }
+  else
+  {
+    <div class="card">
+      <div class="card-body">
+        <div class="timeline">
+          @foreach (var m in Model.Messages)
+          {
+            var dotClass = m.MessageType switch { "AI" => "dot-purple", "System" => "dot-gray", _ => "" };
+            <div class="timeline-item">
+              <div class="timeline-dot @dotClass"></div>
+              <div class="timeline-time">@m.SentAtUtc.ToLocalTime().ToString("MM/dd HH:mm")</div>
+              <div class="timeline-body">
+                <span class="timeline-sender">
+                  @(m.MessageType == "AI" ? "🤖 AI" : m.MessageType == "System" ? "⚙ 系統" : m.SenderName)
+                  @if (!string.IsNullOrEmpty(m.SenderDepartment)) { <span class="text-muted text-sm">（@m.SenderDepartment）</span> }
+                </span>
+                <div class="timeline-msg-card @(m.MessageType == "AI" ? "ai-msg" : m.MessageType == "System" ? "system-msg" : "")">@m.Content</div>
+                @if (!string.IsNullOrEmpty(m.TopicCode))
+                {
+                  <div class="msg-tag">#@m.TopicCode</div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

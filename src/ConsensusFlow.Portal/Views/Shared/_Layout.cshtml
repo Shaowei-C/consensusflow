@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - ConsensusFlow" : "ConsensusFlow")</title>
+<link rel="stylesheet" href="~/css/site.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ ConsensusFlow</div>
+      <div class="tagline">跨部門協作確認平台</div>
+    </div>
+    <div class="sidebar-section">主要功能</div>
+    <a href="/" class="nav-item @(ViewData["NavActive"] as string == "Home" ? "active" : "")"><span class="icon">▦</span>儀表板</a>
+    <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "Cases" ? "active" : "")"><span class="icon">☰</span>案件列表</a>
+    <a href="/cases/create" class="nav-item @(ViewData["NavActive"] as string == "CasesCreate" ? "active" : "")"><span class="icon">＋</span>建立案件</a>
+    <div class="sidebar-section">案件作業</div>
+    <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "CasesDetail" ? "active" : "")"><span class="icon">◉</span>案件詳情</a>
+    <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "CasesTopics" ? "active" : "")"><span class="icon">◈</span>議題追蹤</a>
+    <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "CasesTimeline" ? "active" : "")"><span class="icon">◌</span>訊息時間軸</a>
+    <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "CasesAiCheck" ? "active" : "")"><span class="icon">✦</span>AI 待辦檢核</a>
+    <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "CasesFinalOutput" ? "active" : "")"><span class="icon">✓</span>最終輸出／結案</a>
+    <div class="sidebar-section">設定</div>
+    <a href="/templates" class="nav-item @(ViewData["NavActive"] as string == "Templates" ? "active" : "")"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="/integrations" class="nav-item @(ViewData["NavActive"] as string == "Integrations" ? "active" : "")"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-footer">
+      <div class="avatar-sm">管</div>
+      <div>
+        <div class="user-name">管理員</div>
+        <div class="user-info">Portal 管理介面</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    @RenderBody()
+  </main>
+</div>
+</body>
+</html>

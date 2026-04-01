@@ -1,0 +1,90 @@
+@model CaseFinalOutputViewModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c is not null ? $"{c.CaseNumber} — 最終輸出" : "最終輸出";
+    ViewData["NavActive"] = "CasesFinalOutput";
+}
+
+@if (c is null)
+{
+  <header class="topbar"><div class="topbar-title">找不到案件</div></header>
+  <div class="content"><div class="callout callout-danger"><span class="callout-icon">✕</span><div>API 無法連線或案件不存在。</div></div></div>
+  return;
+}
+
+<header class="topbar">
+  <div class="breadcrumb"><a href="/cases">案件列表</a> <span>›</span> <a href="/cases/@c.Id">@c.CaseNumber</a> <span>›</span> 最終輸出／結案</div>
+</header>
+
+<div class="content">
+  <div class="tabs">
+    <a href="/cases/@c.Id" class="tab">概覽</a>
+    <a href="/cases/@c.Id/topics" class="tab">議題追蹤</a>
+    <a href="/cases/@c.Id/timeline" class="tab">訊息時間軸</a>
+    <a href="/cases/@c.Id/ai-check" class="tab">AI 檢核</a>
+    <a href="/cases/@c.Id/final-output" class="tab active">最終輸出</a>
+  </div>
+
+  @if (c.Status is "Closed" or "Archived")
+  {
+    <div class="callout callout-success mb-16">
+      <span class="callout-icon">✅</span>
+      <div><strong>案件已結案</strong>，結案時間：@c.ClosedAtUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</div>
+    </div>
+  }
+  else if (!c.ReadyToClose)
+  {
+    <div class="callout callout-warning mb-16">
+      <span class="callout-icon">⚠️</span>
+      <div>案件目前狀態為 <strong>@c.Status</strong>，尚有議題未完成，無法執行結案。</div>
+    </div>
+  }
+
+  @if (Model.Draft is not null)
+  {
+    var d = Model.Draft;
+    <div class="card mb-16">
+      <div class="card-header">
+        <div class="card-title">最終輸出草稿</div>
+        <span class="text-muted text-sm">文件編號：@d.DocumentNumber</span>
+      </div>
+      <div class="card-body">
+        <div class="output-section">
+          <div class="output-key">摘要</div>
+          <div class="output-val">@d.Summary</div>
+        </div>
+        @if (!string.IsNullOrEmpty(d.Risks))
+        {
+          <div class="output-section" style="border-left:3px solid var(--warning)">
+            <div class="output-key">風險提示</div>
+            <div class="output-val">@d.Risks</div>
+          </div>
+        }
+        <div class="output-section">
+          <div class="output-key">目標系統</div>
+          <div class="output-val">@d.TargetSystem</div>
+        </div>
+        <div class="output-section">
+          <div class="output-key">產生時間</div>
+          <div class="output-val">@d.GeneratedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (c.Status is not "Closed" and not "Archived")
+  {
+    <div class="card">
+      <div class="card-body">
+        <form method="post" action="/cases/@c.Id/final-output">
+          @Html.AntiForgeryToken()
+          <p class="text-muted text-sm mb-16">執行結案將呼叫寫回服務並標記案件為已結案。此操作不可撤銷。</p>
+          <div style="display:flex;gap:12px">
+            <a href="/cases/@c.Id" class="btn btn-secondary">返回案件</a>
+            <button type="submit" class="btn btn-primary" @(c.ReadyToClose ? "" : "disabled")>執行結案並寫回 →</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

@@ -202,3 +202,38 @@ AI 週期性或手動觸發議題檢核（偵測：已確認 / 待確認 / 衝�
 - launchSettings 裡 Swagger URL 設定待確認
 
 *最後更新：2026-04-01（MVP 實作完成）*
+
+---
+
+## 11. 2026-04-01 Portal 管理介面實作記錄
+
+**分支：** `vex/omx-bootstrap`
+
+### 新增專案：`src/ConsensusFlow.Portal/`
+
+- **框架**：ASP.NET Core MVC，`net10.0`，port 5124
+- **HTTP 呼叫後端**：`IHttpClientFactory`，base address = `http://localhost:5123`
+- **樣式**：直接使用 `prototype/style.css`，無 Bootstrap / Tailwind
+- **已加入** `ConsensusFlow.slnx`
+
+### 路由對應
+
+| Controller/Action | Route | 功能 |
+|---|---|---|
+| HomeController.Index | `GET /` | 儀表板（呼叫 /api/health + /api/cases） |
+| CasesController.Index | `GET /cases` | 案件列表 |
+| CasesController.Create | `GET/POST /cases/create` | 建立案件 |
+| CasesController.Detail | `GET /cases/{id}` | 案件詳情 |
+| CasesController.Topics | `GET /cases/{id}/topics` | 議題追蹤 |
+| CasesController.Timeline | `GET /cases/{id}/timeline` | 訊息時間軸 |
+| CasesController.AiCheck | `GET/POST /cases/{id}/ai-check` | AI 待辦檢核 |
+| CasesController.FinalOutput | `GET/POST /cases/{id}/final-output` | 最終輸出／結案 |
+| TemplatesController.Index | `GET /templates` | 表單範本管理 |
+| IntegrationsController.Index | `GET /integrations` | 群組整合狀態 |
+
+### 設計決策
+- 所有頁面 API 錯誤顯示空狀態，不 crash
+- 每個頁面自行從 API 拉所需資料（無 server-side 共用 state）
+- POST 操作均以 AntiForgery Token 保護
+
+*最後更新：2026-04-01（Portal 管理介面實作完成）*

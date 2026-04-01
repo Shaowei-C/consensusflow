@@ -1,0 +1,122 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "儀表板";
+    ViewData["NavActive"] = "Home";
+    var recentCases = Model.RecentCases.Take(5).ToList();
+}
+
+<header class="topbar">
+  <div class="topbar-title">儀表板</div>
+  <div class="topbar-actions">
+    <a href="/cases/create" class="btn btn-primary btn-sm">＋ 建立新案件</a>
+  </div>
+</header>
+
+<div class="content">
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📂</div>
+      <div class="stat-label">案件總數</div>
+      <div class="stat-value">@(Model.Health?.Cases ?? 0)</div>
+      <div class="stat-sub">所有狀態</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⚡</div>
+      <div class="stat-label">進行中案件</div>
+      <div class="stat-value" style="color:var(--info)">@Model.RecentCases.Count(c => c.Status is "InDiscussion" or "Released" or "PendingConfirmation")</div>
+      <div class="stat-sub">討論中 / 待確認</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-label">可結案</div>
+      <div class="stat-value" style="color:var(--success)">@Model.RecentCases.Count(c => c.ReadyToClose)</div>
+      <div class="stat-sub">等待結案處理</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⊞</div>
+      <div class="stat-label">範本數</div>
+      <div class="stat-value">@(Model.Health?.Templates ?? 0)</div>
+      <div class="stat-sub"><a href="/templates">查看範本</a></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">近期案件</div>
+      <a href="/cases" class="btn btn-ghost btn-sm">查看全部 →</a>
+    </div>
+    @if (!recentCases.Any())
+    {
+      <div class="card-body">
+        <p class="text-muted text-sm">目前沒有案件，或 API 無法連線。</p>
+      </div>
+    }
+    else
+    {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>案件編號</th>
+              <th>名稱 / 料號</th>
+              <th>狀態</th>
+              <th>議題完成</th>
+              <th>截止日期</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var c in recentCases)
+            {
+              var pct = c.TopicCount > 0 ? (int)((double)c.ConfirmedTopicCount / c.TopicCount * 100) : 0;
+              <tr>
+                <td><a href="/cases/@c.Id"><strong>@c.CaseNumber</strong></a></td>
+                <td>@c.Title</td>
+                <td>@Html.Raw(StatusBadge(c.Status))</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:80px"><div class="progress-bar @ProgressBarClass(c.Status)" style="width:@pct%"></div></div>
+                    <span class="text-muted text-sm">@c.ConfirmedTopicCount/@c.TopicCount</span>
+                  </div>
+                </td>
+                <td class="td-muted">@c.DueDate.ToString("yyyy-MM-dd")</td>
+                <td>
+                  @if (c.ReadyToClose)
+                  {
+                    <a href="/cases/@c.Id/final-output" class="btn btn-success btn-sm">結案</a>
+                  }
+                  else
+                  {
+                    <a href="/cases/@c.Id" class="btn btn-secondary btn-sm">查看</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@functions {
+    string StatusBadge(string status) => status switch
+    {
+        "Draft"              => "<span class=\"badge badge-gray\">草稿</span>",
+        "Released"           => "<span class=\"badge badge-blue\">已發起</span>",
+        "InDiscussion"       => "<span class=\"badge badge-info\">討論中</span>",
+        "PendingConfirmation"=> "<span class=\"badge badge-warning\">待確認</span>",
+        "ReadyToClose"       => "<span class=\"badge badge-success\">可結案</span>",
+        "Closed"             => "<span class=\"badge badge-gray\">已結案</span>",
+        "Archived"           => "<span class=\"badge badge-gray\">已封存</span>",
+        _                    => $"<span class=\"badge badge-gray\">{status}</span>"
+    };
+
+    string ProgressBarClass(string status) => status switch
+    {
+        "InDiscussion"       => "progress-bar-info",
+        "PendingConfirmation"=> "progress-bar-warning",
+        "ReadyToClose" or "Closed" => "progress-bar-success",
+        _ => ""
+    };
+}

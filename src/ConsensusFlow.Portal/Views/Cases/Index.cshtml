@@ -1,0 +1,95 @@
+@model CasesIndexViewModel
+@{
+    ViewData["Title"] = "案件列表";
+    ViewData["NavActive"] = "Cases";
+}
+
+<header class="topbar">
+  <div class="breadcrumb">主要功能 <span>›</span> 案件列表</div>
+  <div class="topbar-actions">
+    <a href="/cases/create" class="btn btn-primary btn-sm">＋ 建立案件</a>
+  </div>
+</header>
+
+<div class="content">
+  <div class="card">
+    @if (!Model.Cases.Any())
+    {
+      <div class="card-body">
+        <p class="text-muted text-sm">目前沒有案件，或 API 無法連線。<a href="/cases/create">建立第一個案件</a></p>
+      </div>
+    }
+    else
+    {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>案件編號</th>
+              <th>名稱 / 料號</th>
+              <th>狀態</th>
+              <th>議題完成</th>
+              <th>發起人</th>
+              <th>截止日期</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var c in Model.Cases)
+            {
+              var pct = c.TopicCount > 0 ? (int)((double)c.ConfirmedTopicCount / c.TopicCount * 100) : 0;
+              <tr>
+                <td><a href="/cases/@c.Id"><strong>@c.CaseNumber</strong></a></td>
+                <td>@c.Title<br><span class="td-muted">PN @c.PartNumber</span></td>
+                <td>@Html.Raw(StatusBadge(c.Status))</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:72px"><div class="progress-bar @ProgressBarClass(c.Status)" style="width:@pct%"></div></div>
+                    <span class="text-sm text-muted">@c.ConfirmedTopicCount/@c.TopicCount</span>
+                  </div>
+                </td>
+                <td>@c.RequestingDepartment</td>
+                <td class="td-muted">@c.DueDate.ToString("yyyy-MM-dd")</td>
+                <td>
+                  @if (c.ReadyToClose)
+                  {
+                    <a href="/cases/@c.Id/final-output" class="btn btn-success btn-sm">結案</a>
+                  }
+                  else
+                  {
+                    <a href="/cases/@c.Id" class="btn btn-secondary btn-sm">查看</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer">
+        <span class="text-muted text-sm">共 @Model.Cases.Count 筆</span>
+      </div>
+    }
+  </div>
+</div>
+
+@functions {
+    string StatusBadge(string status) => status switch
+    {
+        "Draft"              => "<span class=\"badge badge-gray\">草稿</span>",
+        "Released"           => "<span class=\"badge badge-blue\">已發起</span>",
+        "InDiscussion"       => "<span class=\"badge badge-info\">討論中</span>",
+        "PendingConfirmation"=> "<span class=\"badge badge-warning\">待確認</span>",
+        "ReadyToClose"       => "<span class=\"badge badge-success\">可結案</span>",
+        "Closed"             => "<span class=\"badge badge-gray\">已結案</span>",
+        "Archived"           => "<span class=\"badge badge-gray\">已封存</span>",
+        _                    => $"<span class=\"badge badge-gray\">{status}</span>"
+    };
+
+    string ProgressBarClass(string status) => status switch
+    {
+        "InDiscussion"       => "progress-bar-info",
+        "PendingConfirmation"=> "progress-bar-warning",
+        "ReadyToClose" or "Closed" => "progress-bar-success",
+        _ => ""
+    };
+}

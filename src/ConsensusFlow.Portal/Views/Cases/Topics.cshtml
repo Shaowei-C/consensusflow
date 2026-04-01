@@ -1,0 +1,71 @@
+@model CaseTopicsViewModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c is not null ? $"{c.CaseNumber} — 議題追蹤" : "議題追蹤";
+    ViewData["NavActive"] = "CasesTopics";
+}
+
+@if (c is null)
+{
+  <header class="topbar"><div class="topbar-title">找不到案件</div></header>
+  <div class="content"><div class="callout callout-danger"><span class="callout-icon">✕</span><div>API 無法連線或案件不存在。</div></div></div>
+  return;
+}
+
+<header class="topbar">
+  <div class="breadcrumb"><a href="/cases">案件列表</a> <span>›</span> <a href="/cases/@c.Id">@c.CaseNumber</a> <span>›</span> 議題追蹤</div>
+</header>
+
+<div class="content">
+  <div class="tabs">
+    <a href="/cases/@c.Id" class="tab">概覽</a>
+    <a href="/cases/@c.Id/topics" class="tab active">議題追蹤</a>
+    <a href="/cases/@c.Id/timeline" class="tab">訊息時間軸</a>
+    <a href="/cases/@c.Id/ai-check" class="tab">AI 檢核</a>
+    <a href="/cases/@c.Id/final-output" class="tab">最終輸出</a>
+  </div>
+
+  @if (!c.Topics.Any())
+  {
+    <div class="callout callout-info"><span class="callout-icon">ℹ</span><div>此案件尚無議題</div></div>
+  }
+  else
+  {
+    @foreach (var t in c.Topics.OrderBy(t => t.SortOrder))
+    {
+      <div class="topic-item">
+        <div class="topic-header">
+          <div>
+            <div class="topic-name">@t.Name @(t.IsRequired ? "<span style='color:var(--danger)'>★</span>" : "")</div>
+            <div class="topic-meta">@t.Description</div>
+            @if (!string.IsNullOrEmpty(t.OwnerDepartmentHint))
+            {
+              <div class="topic-meta" style="margin-top:2px">負責部門：@t.OwnerDepartmentHint</div>
+            }
+          </div>
+          @Html.Raw(TopicStatusBadge(t.Status))
+        </div>
+        @if (!string.IsNullOrEmpty(t.LastSummary))
+        {
+          <div class="topic-detail">
+            <strong>確認摘要：</strong>@t.LastSummary
+            @if (t.ConfirmedBy is not null)
+            {
+              <span class="text-muted text-sm"> — @t.ConfirmedBy 於 @t.ConfirmedAtUtc?.ToLocalTime().ToString("MM/dd HH:mm")</span>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+@functions {
+    string TopicStatusBadge(string status) => status switch
+    {
+        "Confirmed"    => "<span class=\"badge badge-success\">✓ 已確認</span>",
+        "InDiscussion" => "<span class=\"badge badge-info\">討論中</span>",
+        "Blocked"      => "<span class=\"badge badge-danger\">阻擋中</span>",
+        _              => "<span class=\"badge badge-gray\">待討論</span>"
+    };
+}

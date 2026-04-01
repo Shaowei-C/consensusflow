@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/ConsensusFlow.Api/ConsensusFlow.Api.csproj" />
     <Project Path="src/ConsensusFlow.MockWriteBackApi/ConsensusFlow.MockWriteBackApi.csproj" />
+    <Project Path="src/ConsensusFlow.Portal/ConsensusFlow.Portal.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ConsensusFlow.Api.Tests/ConsensusFlow.Api.Tests.csproj" />

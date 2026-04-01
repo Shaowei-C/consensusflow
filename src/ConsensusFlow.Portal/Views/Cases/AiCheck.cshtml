@@ -1,0 +1,73 @@
+@model CaseAiCheckViewModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c is not null ? $"{c.CaseNumber} — AI 檢核" : "AI 檢核";
+    ViewData["NavActive"] = "CasesAiCheck";
+}
+
+@if (c is null)
+{
+  <header class="topbar"><div class="topbar-title">找不到案件</div></header>
+  <div class="content"><div class="callout callout-danger"><span class="callout-icon">✕</span><div>API 無法連線或案件不存在。</div></div></div>
+  return;
+}
+
+<header class="topbar">
+  <div class="breadcrumb"><a href="/cases">案件列表</a> <span>›</span> <a href="/cases/@c.Id">@c.CaseNumber</a> <span>›</span> AI 待辦檢核</div>
+  <div class="topbar-actions">
+    <form method="post" action="/cases/@c.Id/ai-check" style="display:inline">
+      @Html.AntiForgeryToken()
+      <button type="submit" class="btn btn-primary btn-sm">🤖 執行 AI 檢核</button>
+    </form>
+  </div>
+</header>
+
+<div class="content">
+  <div class="tabs">
+    <a href="/cases/@c.Id" class="tab">概覽</a>
+    <a href="/cases/@c.Id/topics" class="tab">議題追蹤</a>
+    <a href="/cases/@c.Id/timeline" class="tab">訊息時間軸</a>
+    <a href="/cases/@c.Id/ai-check" class="tab active">AI 檢核</a>
+    <a href="/cases/@c.Id/final-output" class="tab">最終輸出</a>
+  </div>
+
+  @if (Model.LatestEvaluation is null)
+  {
+    <div class="callout callout-info">
+      <span class="callout-icon">🤖</span>
+      <div>尚未執行 AI 檢核。點擊右上角按鈕執行。</div>
+    </div>
+  }
+  else
+  {
+    var eval = Model.LatestEvaluation;
+    <div class="card mb-16">
+      <div class="card-header">
+        <div class="card-title">最新 AI 評估</div>
+        <span class="text-muted text-sm">@eval.ExecutedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</span>
+      </div>
+      <div class="card-body">
+        <div class="callout @(eval.IsReadyToClose ? "callout-success" : "callout-warning") mb-16">
+          <span class="callout-icon">@(eval.IsReadyToClose ? "✅" : "⚠️")</span>
+          <div>
+            <strong>@eval.Summary</strong><br>
+            <span style="font-size:12.5px">就緒度：@eval.ReadinessScore.ToString("P0")</span>
+          </div>
+        </div>
+
+        @foreach (var r in eval.TopicResults)
+        {
+          var itemClass = r.Verdict switch { "Confirmed" => "resolved", "LikelyConfirmed" => "resolved", _ => "pending" };
+          <div class="ai-result-item @itemClass">
+            <div class="ai-result-title">@r.TopicName</div>
+            <div class="ai-result-body">@r.Reasoning</div>
+            <div class="confidence">
+              信心度 @r.Confidence.ToString("P0")
+              <div class="conf-bar"><div class="conf-fill" style="width:@((int)(r.Confidence * 100))%"></div></div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

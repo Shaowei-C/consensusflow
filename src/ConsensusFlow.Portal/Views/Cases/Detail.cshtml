@@ -1,0 +1,252 @@
+@model CaseDetailViewModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c?.CaseNumber ?? "案件詳情";
+    ViewData["NavActive"] = "CasesDetail";
+}
+
+@if (c is null)
+{
+  <header class="topbar"><div class="topbar-title">案件不存在</div></header>
+  <div class="content"><div class="callout callout-danger"><span class="callout-icon">✕</span><div>找不到此案件，或 API 無法連線。</div></div></div>
+  return;
+}
+
+<header class="topbar">
+  <div class="breadcrumb"><a href="/cases">案件列表</a> <span>›</span> @c.CaseNumber</div>
+  <div class="topbar-actions">
+    <a href="/cases/@c.Id/ai-check" class="btn btn-secondary btn-sm">🤖 AI 檢核</a>
+    <a href="/cases/@c.Id/final-output" class="btn btn-secondary btn-sm">輸出 / 結案</a>
+  </div>
+</header>
+
+<div class="content">
+  <!-- 案件標頭 -->
+  <div class="card mb-16">
+    <div class="card-body">
+      <div class="flex-between mb-8">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <span style="font-size:12px;color:var(--text-muted);font-weight:600;letter-spacing:.5px">@c.CaseNumber</span>
+            <span class="badge badge-blue">@c.TemplateCode</span>
+            @Html.Raw(StatusBadge(c.Status))
+          </div>
+          <div style="font-size:20px;font-weight:700;color:var(--text)">@c.Title</div>
+        </div>
+        <div style="text-align:right">
+          <div class="text-muted text-sm">截止日期</div>
+          <div style="font-size:15px;font-weight:600;color:var(--warning)">@c.DueDate.ToString("yyyy-MM-dd")</div>
+        </div>
+      </div>
+
+      <div class="status-flow mb-16">
+        @foreach (var sf in StatusFlow(c.Status))
+        {
+          if (sf.IsArrow) { <div class="sf-arrow">›</div> }
+          else { <div class="sf-step @sf.Css">@sf.Label</div> }
+        }
+      </div>
+
+      <div class="form-row-3">
+        <div><div class="output-key">料號</div><div class="output-val" style="font-weight:600">@c.PartNumber</div></div>
+        <div><div class="output-key">請購部門</div><div class="output-val">@c.RequestingDepartment</div></div>
+        <div><div class="output-key">發起人</div><div class="output-val">@c.InitiatorName</div></div>
+        <div><div class="output-key">專案代碼</div><div class="output-val">@(c.ProjectCode ?? "—")</div></div>
+        <div><div class="output-key">建立時間</div><div class="output-val">@c.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div></div>
+        <div>
+          <div class="output-key">討論群組</div>
+          <div class="output-val">
+            @if (c.DiscussionGroup is not null)
+            {
+              <a href="/integrations">@c.DiscussionGroup.Name</a>
+              <span style="color:var(--success)">✓ @c.DiscussionGroup.Status</span>
+            }
+            else { <span class="text-muted">尚未建立</span> }
+          </div>
+        </div>
+      </div>
+      <div class="mt-12">
+        <div class="output-key">背景說明</div>
+        <div class="output-val">@c.Background</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁籤 -->
+  <div class="tabs">
+    <a href="/cases/@c.Id" class="tab active">概覽</a>
+    <a href="/cases/@c.Id/topics" class="tab">議題追蹤</a>
+    <a href="/cases/@c.Id/timeline" class="tab">訊息時間軸</a>
+    <a href="/cases/@c.Id/ai-check" class="tab">AI 檢核</a>
+    <a href="/cases/@c.Id/final-output" class="tab">最終輸出</a>
+  </div>
+
+  <div class="grid-2" style="gap:20px;align-items:start">
+    <!-- 議題進度 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">議題完成進度</div>
+        <a href="/cases/@c.Id/topics" class="btn btn-ghost btn-sm">詳細 →</a>
+      </div>
+      <div class="card-body">
+        @{
+          var total = c.Topics.Count;
+          var confirmed = c.Topics.Count(t => t.Status == "Confirmed");
+          var pct = total > 0 ? (int)((double)confirmed / total * 100) : 0;
+        }
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div class="progress w-full"><div class="progress-bar progress-bar-info" style="width:@pct%"></div></div>
+          <span style="font-size:13px;font-weight:600;color:var(--info);flex-shrink:0">@confirmed / @total</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          @foreach (var t in c.Topics.OrderBy(t => t.SortOrder))
+          {
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:13.5px">
+              <span>@t.Name</span>
+              @Html.Raw(TopicStatusBadge(t.Status))
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- 參與者 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">參與者</div>
+      </div>
+      <div class="card-body" style="padding-top:10px">
+        @if (!c.Participants.Any())
+        {
+          <p class="text-muted text-sm">尚未指定參與者</p>
+        }
+        else
+        {
+          @foreach (var p in c.Participants)
+          {
+            <div class="member-row">
+              <div class="avatar avatar-blue">@(p.Name.Length > 0 ? p.Name[..1] : "?")</div>
+              <div class="member-info">
+                <div class="member-name">@p.Name</div>
+                <div class="member-role">@p.Department — @p.RoleTitle</div>
+              </div>
+              <span class="badge badge-blue">@p.ParticipantRole</span>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- 最近訊息 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">最近訊息</div>
+        <a href="/cases/@c.Id/timeline" class="btn btn-ghost btn-sm">完整時間軸 →</a>
+      </div>
+      <div class="card-body" style="padding-top:10px">
+        @if (!Model.RecentMessages.Any())
+        {
+          <p class="text-muted text-sm">尚無訊息</p>
+        }
+        else
+        {
+          @foreach (var m in Model.RecentMessages.TakeLast(4))
+          {
+            <div class="activity-item">
+              <div class="activity-dot @(m.IsAiGenerated ? "purple" : "")"></div>
+              <div class="activity-text">
+                <strong>@m.SenderName：</strong>@m.Content
+              </div>
+              <div class="activity-time">@m.SentAtUtc.ToLocalTime().ToString("HH:mm")</div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- AI 狀態 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">AI 檢核摘要</div>
+        <a href="/cases/@c.Id/ai-check" class="btn btn-ghost btn-sm">完整報告 →</a>
+      </div>
+      <div class="card-body">
+        @if (Model.LatestAiEvaluation is not null)
+        {
+          var eval = Model.LatestAiEvaluation;
+          <div class="callout @(eval.IsReadyToClose ? "callout-success" : "callout-warning") mb-16">
+            <span class="callout-icon">@(eval.IsReadyToClose ? "✅" : "⚠️")</span>
+            <div>
+              <strong>@eval.Summary</strong><br>
+              <span style="font-size:12.5px">就緒度 @eval.ReadinessScore.ToString("P0")，最後執行：@eval.ExecutedAtUtc.ToLocalTime().ToString("MM/dd HH:mm")</span>
+            </div>
+          </div>
+          @foreach (var r in eval.TopicResults.Take(3))
+          {
+            <div class="ai-result-item @(r.Verdict == "Confirmed" ? "resolved" : "pending")">
+              <div class="ai-result-title">@r.TopicName — @r.Verdict</div>
+              <div class="ai-result-body">@r.Reasoning</div>
+            </div>
+          }
+        }
+        else if (!string.IsNullOrEmpty(c.LatestAiSummary))
+        {
+          <div class="callout callout-info">
+            <span class="callout-icon">🤖</span>
+            <div>@c.LatestAiSummary</div>
+          </div>
+        }
+        else
+        {
+          <p class="text-muted text-sm">尚未執行 AI 檢核</p>
+        }
+        <div class="mt-12" style="text-align:right">
+          <a href="/cases/@c.Id/ai-check" class="btn btn-secondary btn-sm">執行 AI 檢核</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@functions {
+    string StatusBadge(string status) => status switch
+    {
+        "Draft"              => "<span class=\"badge badge-gray\">草稿</span>",
+        "Released"           => "<span class=\"badge badge-blue\">已發起</span>",
+        "InDiscussion"       => "<span class=\"badge badge-info\">討論中</span>",
+        "PendingConfirmation"=> "<span class=\"badge badge-warning\">待確認</span>",
+        "ReadyToClose"       => "<span class=\"badge badge-success\">可結案</span>",
+        "Closed"             => "<span class=\"badge badge-gray\">已結案</span>",
+        "Archived"           => "<span class=\"badge badge-gray\">已封存</span>",
+        _                    => $"<span class=\"badge badge-gray\">{status}</span>"
+    };
+
+    string TopicStatusBadge(string status) => status switch
+    {
+        "Confirmed"    => "<span class=\"badge badge-success\">✓ 已確認</span>",
+        "InDiscussion" => "<span class=\"badge badge-info\">討論中</span>",
+        "Blocked"      => "<span class=\"badge badge-danger\">阻擋中</span>",
+        _              => "<span class=\"badge badge-gray\">待討論</span>"
+    };
+
+    record SfStep(string Label, string Css, bool IsArrow = false);
+
+    List<SfStep> StatusFlow(string currentStatus)
+    {
+        var steps = new[] { ("Draft", "草稿"), ("Released", "已發起"), ("InDiscussion", "討論中"), ("PendingConfirmation", "待確認"), ("ReadyToClose", "可結案"), ("Closed", "已結案") };
+        var order = new[] { "Draft", "Released", "InDiscussion", "PendingConfirmation", "ReadyToClose", "Closed" };
+        var currentIdx = Array.IndexOf(order, currentStatus);
+        var result = new List<SfStep>();
+        for (int i = 0; i < steps.Length; i++)
+        {
+            if (i > 0) result.Add(new SfStep("›", "", true));
+            var (key, label) = steps[i];
+            string css;
+            if (key == currentStatus) css = "current";
+            else if (i < currentIdx) css = "done";
+            else css = "";
+            result.Add(new SfStep(label, css));
+        }
+        return result;
+    }
+}

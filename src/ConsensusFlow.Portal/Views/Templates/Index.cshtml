@@ -1,0 +1,104 @@
+@model TemplatesIndexViewModel
+@{
+    ViewData["Title"] = "表單範本管理";
+    ViewData["NavActive"] = "Templates";
+}
+
+<header class="topbar">
+  <div class="breadcrumb">設定 <span>›</span> 表單範本管理</div>
+</header>
+
+<div class="content">
+  @if (!Model.Templates.Any())
+  {
+    <div class="callout callout-info"><span class="callout-icon">ℹ</span><div>尚無範本，或 API 無法連線。</div></div>
+  }
+  else
+  {
+    <div class="grid-2" style="gap:20px;align-items:start">
+      <div>
+        <div class="section-title-row">
+          <div class="section-title" style="margin:0">範本清單</div>
+          <span class="text-muted text-sm">共 @Model.Templates.Count 個範本</span>
+        </div>
+        @foreach (var t in Model.Templates)
+        {
+          var isSelected = Model.Selected?.Id == t.Id;
+          <a href="/templates?selected=@t.Id" style="display:block;text-decoration:none;margin-bottom:8px">
+            <div class="template-card @(isSelected ? "selected" : "")">
+              <div class="flex-between">
+                <div class="template-name">@t.Name</div>
+                <span class="badge @(t.IsActive ? "badge-success" : "badge-gray")">@(t.IsActive ? "使用中" : "停用")</span>
+              </div>
+              <div class="template-desc">@t.Description</div>
+              <div class="template-meta">
+                @if (t.CurrentVersion is not null)
+                {
+                  <span class="badge badge-blue">@t.CurrentVersion.Topics.Count 議題</span>
+                  <span class="badge badge-gray">v@t.CurrentVersion.VersionNumber</span>
+                }
+                <span class="badge badge-gray">@t.VersionCount 個版本</span>
+              </div>
+            </div>
+          </a>
+        }
+      </div>
+
+      @if (Model.Selected is not null)
+      {
+        var t = Model.Selected;
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">@t.Name — 範本詳情</div>
+            </div>
+            <div class="card-body">
+              @if (t.CurrentVersion is not null)
+              {
+                var v = t.CurrentVersion;
+                <div class="section-title" style="font-size:13px;margin-bottom:10px">基本欄位</div>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:20px">
+                  @foreach (var f in v.Fields.OrderBy(f => f.SortOrder))
+                  {
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--radius-sm);font-size:13.5px">
+                      <span>@f.Label</span>
+                      <span class="badge @(f.IsRequired ? "badge-danger" : "badge-gray")">@(f.IsRequired ? "必填" : "選填")</span>
+                    </div>
+                  }
+                </div>
+                <div class="divider"></div>
+                <div class="section-title" style="font-size:13px;margin-bottom:10px">討論議題</div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  @foreach (var tp in v.Topics.OrderBy(tp => tp.SortOrder))
+                  {
+                    <div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid @(tp.IsRequired ? "var(--danger)" : "var(--border)")">
+                      <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span style="font-weight:600;font-size:13.5px">@(tp.SortOrder). @tp.Name</span>
+                        <span class="badge @(tp.IsRequired ? "badge-danger" : "badge-gray")">@(tp.IsRequired ? "必要" : "選填")</span>
+                      </div>
+                      <div class="text-muted text-sm mt-4">@tp.Description</div>
+                      @if (!string.IsNullOrEmpty(tp.OwnerDepartmentHint))
+                      {
+                        <div class="text-sm mt-4" style="color:var(--text-muted)">負責部門：@tp.OwnerDepartmentHint</div>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="divider"></div>
+                <div class="section-title" style="font-size:13px;margin-bottom:10px">輸出設定</div>
+                <div class="flex-between" style="font-size:13.5px">
+                  <span class="text-muted">預設寫回系統</span>
+                  <span>@(string.IsNullOrEmpty(t.DefaultOutputTarget) ? "—" : t.DefaultOutputTarget)</span>
+                </div>
+              }
+              else
+              {
+                <p class="text-muted text-sm">此範本尚無已發布版本</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
