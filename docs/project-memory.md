@@ -145,4 +145,60 @@ AI 週期性或手動觸發議題檢核（偵測：已確認 / 待確認 / 衝�
 
 ---
 
-*最後更新：2024-03-31（prototype v0 完成）*
+## 9. 2026-04-01 決策補記
+
+- 已在 `C:\Dev\ConsensusFlow` 初始化 git repository，主分支為 `main`，目前工作分支為 `vex/omx-bootstrap`。
+- 已為此專案套用 **OMX project scope**，專案根目錄已生成：
+  - `.codex/`
+  - `.omx/`
+  - `AGENTS.md`
+- 後續這個專案的 AI 協作方向確定為：
+  1. 先用 AI 互相協助做需求規劃與收斂
+  2. 等需求與決策定稿後，再嘗試使用 **OMX + Codex** 走完整開發流程
+- 技術方向新增共識：
+  - Backend：`.NET 10`（原定 .NET 8，升至 10 因機器未安裝 .NET 8 runtime）
+  - Database：`PostgreSQL`
+  - 非同步/模組間溝通：`RabbitMQ`
+  - 架構方向：優先採 **模組化單體**，保留後續演進空間
+- Claude 路由偏好：此專案後續若使用 Claude 參與較大型規劃或開發任務，預設優先使用 **Opus 4.6**。
+
+*最後更新：2026-04-01（加入 git / OMX / AI 協作開發方向）*
+
+---
+
+## 10. 2026-04-01 MVP 實作完成記錄
+
+**分支：** `vex/omx-bootstrap`（共 3 個新 commit，未 push）
+
+### 已完成的工作
+
+**核心結構（`src/ConsensusFlow.Api/`）：**
+- `Infrastructure/Persistence/ConsensusFlowDbContext.cs` — 主 DbContext，含全部 entity mapping
+- `Infrastructure/Persistence/PersistenceRegistration.cs` — DI 註冊 + MigrateAsync 啟動
+- `Infrastructure/Persistence/SeedDataInitializer.cs` — 2 範本（COF、ECN）+ 1 案件種子資料
+
+**模組（每個模組含 entity + endpoint 定義在同一檔案）：**
+- `Modules/Templates/TemplatesModule.cs` — FormTemplate / TemplateVersion / TemplateField / TemplateTopic；POST/GET /api/templates
+- `Modules/Cases/CasesModule.cs` — ConsensusCase / CaseParticipant / CaseTopic / GroupMessage / DiscussionGroup 等；POST/GET /api/cases，release / mock-ingest / confirm-topic
+- `Modules/AI/AiModule.cs` — AiEvaluation / AiTopicResult；POST /api/cases/{id}/ai/check（mock 評估）
+- `Modules/Closure/ClosureModule.cs` — FinalOutputDraft / WriteBackRecord；POST /api/cases/{id}/finalize + /close
+- `Modules/Integrations/IntegrationsModule.cs` — IBotGroupService / IWriteBackService / IWorkflowEventBus；mock 實作 + RabbitMQ 軟連線（失敗 fallback no-op）
+- `Modules/Audit/AuditModule.cs` — AuditEntry；GET /api/cases/{id}/audit
+
+**Migrations：**
+- `Migrations/InitialCreate`（EF Core 9 / .NET 10）
+
+**Infrastructure：**
+- `docker-compose.yml` — postgres:16 + rabbitmq:3-management
+- `appsettings.json` — Postgres 連線字串（cf/cf_local），RabbitMQ 設定
+
+**README.md** — 補充 local run section（docker compose → ef database update → dotnet run → Swagger）
+
+### 已知限制 / 待後續迭代
+- Bot group 整合為 mock（console log），尚未對接真實 Bot API
+- AI 議題評估為 rule-based mock，尚未接 LLM
+- WriteBack 為 mock，ERP API 合約尚未確認
+- 無 auth（第一版設計決策）
+- launchSettings 裡 Swagger URL 設定待確認
+
+*最後更新：2026-04-01（MVP 實作完成）*
