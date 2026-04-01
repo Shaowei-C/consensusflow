@@ -70,3 +70,59 @@ All navigation links between pages work via relative paths. No internet connecti
 | 群組整合狀態 | `group-status.html` |
 
 All UI text is in Traditional Chinese. Fake data based on a COF request workflow scenario.
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+
+### 1. Start infrastructure services
+
+```bash
+docker compose up -d
+```
+
+This starts:
+- PostgreSQL 16 on port 5432 (db: `consensusflow`, user: `cf`, password: `cf_local`)
+- RabbitMQ 3 with management UI on ports 5672 / 15672
+
+RabbitMQ management UI: http://localhost:15672 (guest/guest)
+
+### 2. Apply database migrations
+
+```bash
+dotnet ef database update --project src/ConsensusFlow.Api
+```
+
+This runs the `InitialCreate` migration and seeds 2 templates + 1 sample case automatically on first startup.
+
+### 3. Run the API
+
+```bash
+dotnet run --project src/ConsensusFlow.Api
+```
+
+The API starts on:
+- https://localhost:7001 (HTTPS)
+- http://localhost:5001 (HTTP)
+
+### 4. Swagger UI
+
+Open in browser: **http://localhost:5001/swagger**
+
+Available endpoint groups:
+- **Templates** — POST/GET /api/templates
+- **Cases** — POST/GET /api/cases, GET /api/cases/{id}
+- **Cases** — POST /api/cases/{id}/release, /messages/mock-ingest, /topics/{topicId}/confirm
+- **AI** — POST /api/cases/{id}/ai/check
+- **Closure** — POST /api/cases/{id}/finalize, /close
+- **Audit** — GET /api/cases/{id}/audit
+- **Integrations** — GET /api/integrations/status
+
+### Notes
+- RabbitMQ connection is optional — the app falls back to a no-op publisher if RabbitMQ is unavailable
+- Bot group integration and write-back are mock implementations (console log only)
+- Seed data is inserted automatically if the database is empty
