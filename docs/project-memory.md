@@ -271,3 +271,43 @@ AI 週期性或手動觸發議題檢核（偵測：已確認 / 待確認 / 衝�
 | `e2515e0` | feat: 新增 AI、Closure、Integrations 模組，完成 MVP 可編譯狀態 |
 
 *最後更新：2026-04-01（前端決策變更：廢棄 React SPA，採用 ASP.NET MVC Portal）*
+
+---
+
+## 13. 2026-04-01 Mock Toggle 與 AI 服務補強記錄
+
+**分支：** `vex/omx-bootstrap`
+
+### 背景
+
+`0401task.md` 指出各模組有大量 Mock 實作卻未有明確切換機制，容易混淆「看起來真實」與「真的真實」。本次工作補齊 DI toggle 與真實服務結構。
+
+### commit `6f1e155` — WriteBack Mock Toggle
+
+- `appsettings.json` 加 `ConsensusFlow:WriteBack:UseMock: true`
+- `IntegrationsModule` 加 `HttpWriteBackService`（HTTP POST 到 ERP/mock 端點），DI 依 flag 切換
+- `MockWriteBackApi/Program.cs` 補 `POST /api/mock-writeback/records`，回 202 Accepted + correlationId
+- MockWriteBackApi launchSettings port 修正 5195 → **5281**（與 appsettings BaseUrl 對齊）
+
+### commit `8ce2b5f` — IAiService 介面與 MockAiService
+
+- 定義 `IAiService`（`EvaluateTopicReadinessAsync` + `SummarizeCaseAsync`）
+- 原本寫在 endpoint handler 的 heuristic 邏輯搬入 `MockAiService`
+- `appsettings.json` 加 `ConsensusFlow:AI:UseMock: true`
+- Closure `/finalize` 改用 `IAiService.SummarizeCaseAsync`（取代原本 string concat）
+
+### commit `5c3097d` — HttpAiService
+
+- 實作 `IAiService`，使用 OpenAI Chat Completions 格式（相容 OpenAI / Azure / LM Studio / Ollama）
+- `EvaluateTopicReadinessAsync`：要求 LLM 回 JSON，解析為 `CaseReadinessEvaluation`
+- `SummarizeCaseAsync`：要求 LLM 回繁體中文摘要
+- `ApiKey` 為空時拋出明確錯誤，不靜默降級
+- appsettings 補 `AI.BaseUrl / ApiKey / Model / TimeoutSeconds`
+
+### 發現的任務文件不一致
+
+- `0401task.md` 說 DB 是 SQLite → 實際是 **PostgreSQL**
+- `0401task.md` 列出 `/ai/summarize` 等 4 個 AI 端點 → codebase 中不存在
+- `0401task.md` 說 `/finalize/review` 端點 → 不存在（`/close` 包含 write-back 邏輯）
+
+*最後更新：2026-04-01（Mock Toggle + AI Service 補強）*
