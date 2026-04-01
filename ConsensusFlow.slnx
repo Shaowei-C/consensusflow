@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ConsensusFlow.Api/ConsensusFlow.Api.csproj" />
+    <Project Path="src/ConsensusFlow.MockWriteBackApi/ConsensusFlow.MockWriteBackApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ConsensusFlow.Api.Tests/ConsensusFlow.Api.Tests.csproj" />
+    <Project Path="tests/ConsensusFlow.Tests/ConsensusFlow.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,155 @@
+using RabbitMQ.Client;
+
+namespace ConsensusFlow.Api.Modules.Integrations;
+
+// ─── 介面定義 ───────────────────────────────────────
+
+public interface IBotGroupService
+{
+    Task<string> CreateGroupAsync(string caseNumber, string groupName, CancellationToken cancellationToken = default);
+    Task InviteParticipantsAsync(string externalGroupId, IEnumerable<string> participantNames, CancellationToken cancellationToken = default);
+}
+
+public interface IWriteBackService
+{
+    Task WriteResultAsync(string caseNumber, string payloadJson, CancellationToken cancellationToken = default);
+}
+
+public interface IWorkflowEventBus
+{
+    Task PublishAsync<T>(T @event, CancellationToken cancellationToken = default) where T : class;
+}
+
+// ─── 事件類型 ─────────────────────────────────────
+
+public sealed record CaseReleasedIntegrationRequested(Guid CaseId);
+public sealed record CaseMessageIngested(Guid CaseId, Guid MessageId);
+
+// ─── Mock 實作 ───────────────────────────────────
+
+public sealed class MockBotGroupService(ILogger<MockBotGroupService> logger) : IBotGroupService
+{
+    public Task<string> CreateGroupAsync(string caseNumber, string groupName, CancellationToken cancellationToken = default)
+    {
+        var shortId = Guid.NewGuid().ToString("N")[..6];
+        var externalId = $"mock-group-{caseNumber.ToLowerInvariant()}-{shortId}";
+        logger.LogInformation("[MockBot] CreateGroupAsync: caseNumber={CaseNumber}, groupName={GroupName} → externalId={ExternalId}", caseNumber, groupName, externalId);
+        return Task.FromResult(externalId);
+    }
+
+    public Task InviteParticipantsAsync(string externalGroupId, IEnumerable<string> participantNames, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("[MockBot] InviteParticipantsAsync: groupId={GroupId}, participants={Participants}", externalGroupId, string.Join(", ", participantNames));
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class MockWriteBackService(ILogger<MockWriteBackService> logger) : IWriteBackService
+{
+    public Task WriteResultAsync(string caseNumber, string payloadJson, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("[MockWriteBack] WriteResultAsync: caseNumber={CaseNumber}, payload={Payload}", caseNumber, payloadJson);
+        return Task.CompletedTask;
+    }
+}
+
+// ─── RabbitMQ 事件匯流排（軟連線，失敗時 no-op）─────────────
+
+public sealed class RabbitMqEventBus : IWorkflowEventBus, IDisposable
+{
+    private readonly IConnection? _connection;
+    private readonly IModel? _channel;
+    private readonly string _exchangeName;
+    private readonly ILogger<RabbitMqEventBus> _logger;
+
+    public RabbitMqEventBus(IConfiguration configuration, ILogger<RabbitMqEventBus> logger)
+    {
+        _logger = logger;
+        _exchangeName = configuration["ConsensusFlow:Messaging:ExchangeName"] ?? "consensusflow.events";
+
+        try
+        {
+            var factory = new ConnectionFactory
+            {
+                HostName = configuration["ConsensusFlow:Messaging:HostName"] ?? "localhost",
+                Port = int.TryParse(configuration["ConsensusFlow:Messaging:Port"], out var port) ? port : 5672,
+                UserName = configuration["ConsensusFlow:Messaging:UserName"] ?? "guest",
+                Password = configuration["ConsensusFlow:Messaging:Password"] ?? "guest",
+                RequestedConnectionTimeout = TimeSpan.FromSeconds(3),
+                SocketReadTimeout = TimeSpan.FromSeconds(3),
+                SocketWriteTimeout = TimeSpan.FromSeconds(3)
+            };
+
+            _connection = factory.CreateConnection("consensusflow-api");
+            _channel = _connection.CreateModel();
+            _channel.ExchangeDeclare(_exchangeName, ExchangeType.Topic, durable: true, autoDelete: false);
+            _logger.LogInformation("RabbitMQ 連線成功：{Host}", factory.HostName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("RabbitMQ 連線失敗，改用 no-op 模式。原因：{Message}", ex.Message);
+            _connection = null;
+            _channel = null;
+        }
+    }
+
+    public Task PublishAsync<T>(T @event, CancellationToken cancellationToken = default) where T : class
+    {
+        if (_channel is null)
+        {
+            _logger.LogDebug("[NoOp] PublishAsync skipped (RabbitMQ unavailable): {EventType}", typeof(T).Name);
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            var routingKey = typeof(T).Name.ToLowerInvariant();
+            var body = System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(@event));
+            var props = _channel.CreateBasicProperties();
+            props.ContentType = "application/json";
+            props.DeliveryMode = 2; // persistent
+            _channel.BasicPublish(_exchangeName, routingKey, props, body);
+            _logger.LogDebug("Published event {EventType} to exchange {Exchange}", typeof(T).Name, _exchangeName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("RabbitMQ publish failed for {EventType}: {Message}", typeof(T).Name, ex.Message);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        _channel?.Dispose();
+        _connection?.Dispose();
+    }
+}
+
+// ─── 模組註冊 ────────────────────────────────────
+
+public static class IntegrationsModule
+{
+    public static IServiceCollection AddIntegrationsModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IBotGroupService, MockBotGroupService>();
+        services.AddSingleton<IWriteBackService, MockWriteBackService>();
+        services.AddSingleton<IWorkflowEventBus, RabbitMqEventBus>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapIntegrationEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/integrations").WithTags("Integrations");
+
+        group.MapGet("/status", (IBotGroupService bot, IWriteBackService writeBack) =>
+            Results.Ok(new
+            {
+                botService = bot.GetType().Name,
+                writeBackService = writeBack.GetType().Name,
+                status = "operational"
+            }));
+
+        return app;
+    }
+}

@@ -1,0 +1,247 @@
+using System.Text.Json;
+using ConsensusFlow.Api.Infrastructure.Persistence;
+using ConsensusFlow.Api.Modules.Audit;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConsensusFlow.Api.Modules.Templates;
+
+public enum TemplateFieldType
+{
+    Text,
+    Multiline,
+    Date,
+    Select
+}
+
+public enum TemplateVersionStatus
+{
+    Draft,
+    Published
+}
+
+public sealed class FormTemplate
+{
+    public Guid Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string DefaultOutputTarget { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public ICollection<TemplateVersion> Versions { get; set; } = new List<TemplateVersion>();
+}
+
+public sealed class TemplateVersion
+{
+    public Guid Id { get; set; }
+    public Guid FormTemplateId { get; set; }
+    public int VersionNumber { get; set; }
+    public TemplateVersionStatus Status { get; set; }
+    public string Notes { get; set; } = string.Empty;
+    public string OutputDefinitionJson { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public FormTemplate? FormTemplate { get; set; }
+    public ICollection<TemplateField> Fields { get; set; } = new List<TemplateField>();
+    public ICollection<TemplateTopic> Topics { get; set; } = new List<TemplateTopic>();
+}
+
+public sealed class TemplateField
+{
+    public Guid Id { get; set; }
+    public Guid TemplateVersionId { get; set; }
+    public string Key { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public TemplateFieldType FieldType { get; set; }
+    public bool IsRequired { get; set; }
+    public int SortOrder { get; set; }
+    public string? OptionsJson { get; set; }
+    public TemplateVersion? TemplateVersion { get; set; }
+}
+
+public sealed class TemplateTopic
+{
+    public Guid Id { get; set; }
+    public Guid TemplateVersionId { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string OwnerDepartmentHint { get; set; } = string.Empty;
+    public bool IsRequired { get; set; }
+    public int SortOrder { get; set; }
+    public TemplateVersion? TemplateVersion { get; set; }
+}
+
+public sealed record TemplateFieldContract(Guid Id, string Key, string Label, TemplateFieldType FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string> Options);
+public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
+public sealed record TemplateVersionContract(Guid Id, int VersionNumber, TemplateVersionStatus Status, string Notes, string OutputDefinitionJson, DateTimeOffset CreatedAtUtc, IReadOnlyCollection<TemplateFieldContract> Fields, IReadOnlyCollection<TemplateTopicContract> Topics);
+public sealed record TemplateSummaryContract(Guid Id, string Code, string Name, string Description, string DefaultOutputTarget, bool IsActive, int VersionCount, TemplateVersionContract? CurrentVersion);
+public sealed record TemplateFieldInput(string Key, string Label, TemplateFieldType FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string>? Options);
+public sealed record TemplateTopicInput(string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
+public sealed record CreateTemplateRequest(string Code, string Name, string Description, string DefaultOutputTarget, string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
+public sealed record CreateTemplateVersionRequest(string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
+
+public static class TemplateModule
+{
+    public static IServiceCollection AddTemplatesModule(this IServiceCollection services) => services;
+
+    public static IEndpointRouteBuilder MapTemplateEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/templates").WithTags("Templates");
+
+        group.MapGet("/", async (ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var items = await db.FormTemplates
+                .Include(x => x.Versions.OrderByDescending(v => v.VersionNumber))
+                    .ThenInclude(x => x.Fields)
+                .Include(x => x.Versions.OrderByDescending(v => v.VersionNumber))
+                    .ThenInclude(x => x.Topics)
+                .OrderBy(x => x.Code)
+                .ToListAsync(cancellationToken);
+
+            return Results.Ok(items.Select(MapTemplateSummary));
+        });
+
+        group.MapGet("/{templateId:guid}", async (Guid templateId, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var template = await db.FormTemplates
+                .Include(x => x.Versions.OrderByDescending(v => v.VersionNumber))
+                    .ThenInclude(x => x.Fields)
+                .Include(x => x.Versions.OrderByDescending(v => v.VersionNumber))
+                    .ThenInclude(x => x.Topics)
+                .FirstOrDefaultAsync(x => x.Id == templateId, cancellationToken);
+
+            return template is null ? Results.NotFound() : Results.Ok(MapTemplateSummary(template));
+        });
+
+        group.MapPost("/", async (CreateTemplateRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            if (await db.FormTemplates.AnyAsync(x => x.Code == request.Code, cancellationToken))
+            {
+                return Results.Conflict(new { message = $"Template code '{request.Code}' already exists." });
+            }
+
+            var template = new FormTemplate
+            {
+                Id = Guid.NewGuid(),
+                Code = request.Code.Trim(),
+                Name = request.Name.Trim(),
+                Description = request.Description.Trim(),
+                DefaultOutputTarget = request.DefaultOutputTarget.Trim(),
+                IsActive = true,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+
+            var version = BuildVersion(template.Id, 1, request.Notes, request.OutputDefinitionJson, request.Fields, request.Topics);
+            template.Versions.Add(version);
+            db.FormTemplates.Add(template);
+            db.AddCaseAudit(null, "template.created", AuditActorType.System, "system", $"建立範本 {template.Code}", new { template.Code, version.VersionNumber });
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.Created($"/api/templates/{template.Id}", MapTemplateSummary(template));
+        });
+
+        group.MapPost("/{templateId:guid}/versions", async (Guid templateId, CreateTemplateVersionRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var template = await db.FormTemplates.Include(x => x.Versions).FirstOrDefaultAsync(x => x.Id == templateId, cancellationToken);
+            if (template is null)
+            {
+                return Results.NotFound();
+            }
+
+            var nextVersion = (template.Versions.Max(x => (int?)x.VersionNumber) ?? 0) + 1;
+            var version = BuildVersion(templateId, nextVersion, request.Notes, request.OutputDefinitionJson, request.Fields, request.Topics);
+            template.Versions.Add(version);
+            db.AddCaseAudit(null, "template.version.created", AuditActorType.System, "system", $"新增範本版本 {template.Code} v{nextVersion}");
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.Created($"/api/templates/{templateId}", new { templateId, versionId = version.Id, version = nextVersion });
+        });
+
+        return app;
+    }
+
+    private static TemplateVersion BuildVersion(Guid templateId, int versionNumber, string notes, string outputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> fields, IReadOnlyCollection<TemplateTopicInput> topics)
+    {
+        var version = new TemplateVersion
+        {
+            Id = Guid.NewGuid(),
+            FormTemplateId = templateId,
+            VersionNumber = versionNumber,
+            Status = TemplateVersionStatus.Published,
+            Notes = notes.Trim(),
+            OutputDefinitionJson = outputDefinitionJson,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        foreach (var field in fields.OrderBy(x => x.SortOrder))
+        {
+            version.Fields.Add(new TemplateField
+            {
+                Id = Guid.NewGuid(),
+                TemplateVersionId = version.Id,
+                Key = field.Key.Trim(),
+                Label = field.Label.Trim(),
+                FieldType = field.FieldType,
+                IsRequired = field.IsRequired,
+                SortOrder = field.SortOrder,
+                OptionsJson = field.Options is null ? null : JsonSerializer.Serialize(field.Options)
+            });
+        }
+
+        foreach (var topic in topics.OrderBy(x => x.SortOrder))
+        {
+            version.Topics.Add(new TemplateTopic
+            {
+                Id = Guid.NewGuid(),
+                TemplateVersionId = version.Id,
+                Code = topic.Code.Trim(),
+                Name = topic.Name.Trim(),
+                Description = topic.Description.Trim(),
+                OwnerDepartmentHint = topic.OwnerDepartmentHint.Trim(),
+                IsRequired = topic.IsRequired,
+                SortOrder = topic.SortOrder
+            });
+        }
+
+        return version;
+    }
+
+    private static TemplateSummaryContract MapTemplateSummary(FormTemplate template)
+    {
+        var currentVersion = template.Versions.OrderByDescending(x => x.VersionNumber).FirstOrDefault();
+        return new TemplateSummaryContract(
+            template.Id,
+            template.Code,
+            template.Name,
+            template.Description,
+            template.DefaultOutputTarget,
+            template.IsActive,
+            template.Versions.Count,
+            currentVersion is null ? null : MapVersion(currentVersion));
+    }
+
+    private static TemplateVersionContract MapVersion(TemplateVersion version) =>
+        new(
+            version.Id,
+            version.VersionNumber,
+            version.Status,
+            version.Notes,
+            version.OutputDefinitionJson,
+            version.CreatedAtUtc,
+            version.Fields.OrderBy(x => x.SortOrder).Select(field => new TemplateFieldContract(
+                field.Id,
+                field.Key,
+                field.Label,
+                field.FieldType,
+                field.IsRequired,
+                field.SortOrder,
+                field.OptionsJson is null ? Array.Empty<string>() : JsonSerializer.Deserialize<IReadOnlyCollection<string>>(field.OptionsJson) ?? Array.Empty<string>())).ToList(),
+            version.Topics.OrderBy(x => x.SortOrder).Select(topic => new TemplateTopicContract(
+                topic.Id,
+                topic.Code,
+                topic.Name,
+                topic.Description,
+                topic.OwnerDepartmentHint,
+                topic.IsRequired,
+                topic.SortOrder)).ToList());
+}
