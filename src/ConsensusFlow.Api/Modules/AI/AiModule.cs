@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using ConsensusFlow.Api.Infrastructure.Persistence;
 using ConsensusFlow.Api.Modules.Audit;
 using ConsensusFlow.Api.Modules.Cases;
@@ -98,6 +100,158 @@ public sealed class MockAiService(ILogger<MockAiService> logger) : IAiService
     }
 }
 
+// ─── HTTP AI Service（OpenAI-compatible Chat Completions）───
+
+public sealed class HttpAiService(IHttpClientFactory httpClientFactory, IConfiguration configuration, ILogger<HttpAiService> logger) : IAiService
+{
+    // 對應 OpenAI Chat Completions 回應的最小子集
+    private sealed record ChatChoice([property: JsonPropertyName("message")] ChatMessage Message);
+    private sealed record ChatMessage([property: JsonPropertyName("content")] string Content);
+    private sealed record ChatResponse([property: JsonPropertyName("choices")] List<ChatChoice> Choices);
+
+    // EvaluateTopicReadiness 的 LLM 回應格式
+    private sealed record LlmTopicResult(
+        [property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("verdict")] string Verdict,
+        [property: JsonPropertyName("reasoning")] string Reasoning,
+        [property: JsonPropertyName("confidence")] decimal Confidence);
+
+    private sealed record LlmReadinessResponse(
+        [property: JsonPropertyName("topics")] List<LlmTopicResult> Topics,
+        [property: JsonPropertyName("summary")] string Summary,
+        [property: JsonPropertyName("isReadyToClose")] bool IsReadyToClose);
+
+    public async Task<CaseReadinessEvaluation> EvaluateTopicReadinessAsync(ConsensusCase entity, CancellationToken cancellationToken = default)
+    {
+        var topicsJson = JsonSerializer.Serialize(entity.Topics.Select(t => new
+        {
+            t.Code,
+            t.Name,
+            t.Status,
+            t.IsRequired,
+            t.LastSummary,
+            MessageCount = entity.Messages.Count(m => m.TopicCode == t.Code)
+        }));
+
+        var systemPrompt = """
+            你是一個協助追蹤跨部門討論進度的 AI 助手。
+            請評估每個議題的就緒狀態，並輸出 JSON 物件（不要輸出任何 markdown 或說明文字），格式如下：
+            {
+              "topics": [
+                {"code": "T1", "verdict": "Confirmed|LikelyConfirmed|InDiscussion|PendingDiscussion|Blocked", "reasoning": "說明", "confidence": 0.95}
+              ],
+              "summary": "整體評估摘要",
+              "isReadyToClose": true
+            }
+            verdict 值只能是：Confirmed、LikelyConfirmed、InDiscussion、PendingDiscussion、Blocked。
+            """;
+
+        var userMessage = $"案件：{entity.Title}（{entity.CaseNumber}）\n議題列表：{topicsJson}";
+
+        try
+        {
+            var responseText = await CallLlmAsync(systemPrompt, userMessage, cancellationToken);
+            var parsed = JsonSerializer.Deserialize<LlmReadinessResponse>(responseText);
+
+            if (parsed is null)
+            {
+                throw new InvalidOperationException("LLM 回應無法解析為預期格式");
+            }
+
+            var topicMap = entity.Topics.ToDictionary(t => t.Code);
+            var topicResults = parsed.Topics.Select(r => new TopicReadinessResult(
+                r.Code,
+                topicMap.TryGetValue(r.Code, out var t) ? t.Name : r.Code,
+                r.Verdict,
+                r.Reasoning,
+                r.Confidence)).ToList();
+
+            var confirmedCount = topicResults.Count(r => r.Verdict is "Confirmed" or "LikelyConfirmed");
+            var readinessScore = entity.Topics.Count == 0 ? 0m : (decimal)confirmedCount / entity.Topics.Count;
+
+            return new CaseReadinessEvaluation(topicResults, readinessScore, parsed.IsReadyToClose, parsed.Summary);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "[HttpAI] EvaluateTopicReadinessAsync 失敗，caseId={CaseId}", entity.Id);
+            throw new InvalidOperationException($"AI 就緒度評估失敗：{ex.Message}", ex);
+        }
+    }
+
+    public async Task<string> SummarizeCaseAsync(ConsensusCase entity, CancellationToken cancellationToken = default)
+    {
+        var confirmedTopics = entity.Topics
+            .Where(t => t.Status == CaseTopicStatus.Confirmed)
+            .Select(t => $"- {t.Name}：{t.LastSummary}")
+            .ToList();
+
+        var systemPrompt = "你是一個協助撰寫跨部門討論結案報告的 AI 助手。請根據提供的資訊，用繁體中文撰寫一段簡潔的案件結案摘要（不超過 150 字）。";
+        var userMessage = $"""
+            案件名稱：{entity.Title}
+            案件編號：{entity.CaseNumber}
+            已確認議題（{confirmedTopics.Count} / {entity.Topics.Count}）：
+            {string.Join("\n", confirmedTopics.DefaultIfEmpty("（無已確認議題）"))}
+            """;
+
+        try
+        {
+            return await CallLlmAsync(systemPrompt, userMessage, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "[HttpAI] SummarizeCaseAsync 失敗，caseId={CaseId}", entity.Id);
+            throw new InvalidOperationException($"AI 案件摘要失敗：{ex.Message}", ex);
+        }
+    }
+
+    private async Task<string> CallLlmAsync(string systemPrompt, string userMessage, CancellationToken cancellationToken)
+    {
+        var baseUrl = configuration["ConsensusFlow:AI:BaseUrl"]?.TrimEnd('/') ?? throw new InvalidOperationException("ConsensusFlow:AI:BaseUrl 未設定");
+        var apiKey = configuration["ConsensusFlow:AI:ApiKey"] ?? string.Empty;
+        var model = configuration["ConsensusFlow:AI:Model"] ?? "gpt-4o-mini";
+
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("ConsensusFlow:AI:ApiKey 未設定。請在 appsettings 或環境變數中提供 API Key，或設定 AI:UseMock=true 使用 Mock 模式。");
+        }
+
+        var requestBody = new
+        {
+            model,
+            messages = new[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userMessage }
+            },
+            temperature = 0.3
+        };
+
+        var client = httpClientFactory.CreateClient("ai");
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+
+        var content = new StringContent(JsonSerializer.Serialize(requestBody), System.Text.Encoding.UTF8, "application/json");
+        var response = await client.PostAsync($"{baseUrl}/v1/chat/completions", content, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new InvalidOperationException($"LLM API 回應錯誤 HTTP {(int)response.StatusCode}：{body}");
+        }
+
+        var responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
+        var chatResponse = JsonSerializer.Deserialize<ChatResponse>(responseJson);
+        var text = chatResponse?.Choices?.FirstOrDefault()?.Message?.Content?.Trim();
+
+        if (string.IsNullOrEmpty(text))
+        {
+            throw new InvalidOperationException("LLM 回應為空");
+        }
+
+        logger.LogInformation("[HttpAI] LLM 呼叫成功，model={Model}", model);
+        return text;
+    }
+}
+
 // ─── API 合約 ────────────────────────────────────
 
 public sealed record AiTopicResultContract(string TopicCode, string TopicName, string Verdict, string Reasoning, decimal Confidence);
@@ -115,7 +269,15 @@ public static class AiModule
         {
             services.AddSingleton<IAiService, MockAiService>();
         }
-        // 未來可在此加 else 分支注入 HttpAiService
+        else
+        {
+            var timeoutSeconds = configuration.GetValue<int>("ConsensusFlow:AI:TimeoutSeconds", defaultValue: 30);
+            services.AddHttpClient("ai", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+            });
+            services.AddSingleton<IAiService, HttpAiService>();
+        }
 
         return services;
     }
