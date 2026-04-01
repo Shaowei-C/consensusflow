@@ -237,3 +237,38 @@ AI 週期性或手動觸發議題檢核（偵測：已確認 / 待確認 / 衝�
 - POST 操作均以 AntiForgery Token 保護
 
 *最後更新：2026-04-01（Portal 管理介面實作完成）*
+
+---
+
+## 12. 2026-04-01 React 前端 UI 實作記錄
+
+**分支：** `vex/omx-bootstrap`
+
+### 新增：`frontend/`（React + Vite + TypeScript）
+
+- **框架**：React 19 + Vite 8 + TypeScript 5.9
+- **路由**：react-router-dom v7（BrowserRouter）
+- **樣式**：直接移植 `prototype/style.css`（CSS 變數全保留，無 Tailwind / Bootstrap）
+- **API**：Vite dev proxy `/api` → `http://localhost:5123`，無 hardcode host，無 CORS 問題
+
+### 路由對應
+
+| Route | Page | 功能 |
+|---|---|---|
+| `/` | Dashboard | 儀表板（撈 /api/cases 統計） |
+| `/cases` | CaseList | 案件列表（前端搜尋 + 狀態篩選） |
+| `/cases/new` | CaseCreate | 3 步驟建立案件（選範本 → 填資訊 → POST /api/cases） |
+| `/cases/:id` | CaseDetail | 案件詳情 + 發起操作 |
+| `/cases/:id/topics` | TopicTracking | 議題追蹤 + 確認操作 |
+| `/cases/:id/messages` | MessageTimeline | 訊息時間軸 + mock-ingest |
+| `/cases/:id/ai` | AiCheck | AI 檢核觸發 + 結果顯示 |
+| `/cases/:id/finalize` | FinalOutput | 最終輸出生成 + 結案 |
+| `/templates` | Templates | 範本列表 |
+| `/integrations` | GroupStatus | 整合狀態 + 健康確認 |
+
+### 設計決策
+- 所有操作的 requestedBy / confirmedBy 固定為 `"王志明"`（無 auth，第一版設計決策）
+- API 失敗一律 graceful fallback（空狀態），不 crash
+- build 輸出 284 KB JS / 16 KB CSS（gzip 後 83 KB / 4 KB）
+
+*最後更新：2026-04-01（React 前端 UI 實作完成）*

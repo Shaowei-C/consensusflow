@@ -126,3 +126,37 @@ Available endpoint groups:
 - RabbitMQ connection is optional — the app falls back to a no-op publisher if RabbitMQ is unavailable
 - Bot group integration and write-back are mock implementations (console log only)
 - Seed data is inserted automatically if the database is empty
+
+---
+
+## Frontend UI (React)
+
+A React + Vite + TypeScript frontend is available in the `frontend/` folder. It connects to the API at `http://localhost:5123` and provides a full UI for all pages in the prototype.
+
+### Prerequisites
+- Node.js 18+
+
+### Run the frontend
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Opens at **http://localhost:5173**
+
+The frontend proxies `/api` requests to `http://localhost:5123`, so the API must be running first.
+
+### Pages
+
+| Route | 說明 |
+|-------|------|
+| `/` | 儀表板 |
+| `/cases` | 案件列表 |
+| `/cases/new` | 建立案件（3 步驟） |
+| `/cases/:id` | 案件詳情 |
+| `/cases/:id/topics` | 議題追蹤 |
+| `/cases/:id/messages` | 訊息時間軸 |
+| `/cases/:id/ai` | AI 待辦檢核 |
+| `/cases/:id/finalize` | 最終輸出／結案 |
+| `/templates` | 表單範本管理 |
+| `/integrations` | 群組整合狀態 |
