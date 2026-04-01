@@ -50,3 +50,39 @@ omx 這次沒有成功完成任務。原因不明確（可能是 session timeout
 7. README 有完整本地執行步驟
 
 ---
+
+## 2026-04-01 下午（branch: vex/omx-bootstrap）— 補強 mock toggle 與 AI 介面
+
+基於 0401task.md 的 P0/P1/P2 項目，由 Vex / Claude Code 執行。
+
+### 完成項目
+
+**commit `6f1e155`** — WriteBack mock toggle + HttpWriteBackService + MockWriteBackApi endpoint
+- `appsettings.json` 加 `ConsensusFlow:WriteBack:UseMock: true`
+- `IntegrationsModule` 加 `HttpWriteBackService`（真實 HTTP POST），DI 依 flag 切換
+- `MockWriteBackApi/Program.cs` 補 `POST /api/mock-writeback/records`，回 202 + correlationId
+- MockWriteBackApi launchSettings port 修正 5195 → **5281**（對齊 appsettings BaseUrl）
+
+**commit `8ce2b5f`** — IAiService 介面 + MockAiService + Closure /finalize 接入
+- 定義 `IAiService`（`EvaluateTopicReadinessAsync` + `SummarizeCaseAsync`）
+- AiModule 的 heuristic 邏輯搬入 `MockAiService`
+- `appsettings.json` 加 `ConsensusFlow:AI:UseMock: true`
+- Closure `/finalize` 改用 `IAiService.SummarizeCaseAsync`
+
+**commit `5c3097d`** — HttpAiService，支援 OpenAI-compatible Chat Completions
+- `HttpAiService` 實作 `IAiService`，POST 到 `{BaseUrl}/v1/chat/completions`
+- 相容 OpenAI / Azure OpenAI / LM Studio / Ollama 等端點
+- appsettings 加 `AI.BaseUrl` / `AI.ApiKey` / `AI.Model` / `AI.TimeoutSeconds`
+- `AI:ApiKey` 為空時拋出明確錯誤（不靜默降級）
+
+### 目前未完成（留下週）
+- `HttpAiService` 真實 LLM 端對端測試（需 ApiKey）
+- `docs/modules.md`（見下一個 commit）
+- 原任務文件所列其他假端點（`/ai/summarize` 等）不存在於 codebase，暫不新增
+
+### 發現的文件與程式碼不一致
+- `0401task.md` 描述 `/ai/summarize`, `/ai/suggest-topics`, `/ai/classify-message`, `/ai/draft-response` → 這些端點不存在於 AiModule
+- `0401task.md` 說 DB 是 SQLite → 實際是 **PostgreSQL**
+- `0401task.md` 說 `/finalize` 的 `review` 端點 → 不存在（`/close` 包含 write-back 邏輯）
+
+---
