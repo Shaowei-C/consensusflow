@@ -240,35 +240,34 @@ AI 週期性或手動觸發議題檢核（偵測：已確認 / 待確認 / 衝�
 
 ---
 
-## 12. 2026-04-01 React 前端 UI 實作記錄
+## 12. 2026-04-01 前端技術決策變更記錄
 
 **分支：** `vex/omx-bootstrap`
 
-### 新增：`frontend/`（React + Vite + TypeScript）
+### 決策：放棄 React SPA，改用 ASP.NET Core MVC Portal
 
-- **框架**：React 19 + Vite 8 + TypeScript 5.9
-- **路由**：react-router-dom v7（BrowserRouter）
-- **樣式**：直接移植 `prototype/style.css`（CSS 變數全保留，無 Tailwind / Bootstrap）
-- **API**：Vite dev proxy `/api` → `http://localhost:5123`，無 hardcode host，無 CORS 問題
+`frontend/`（React + Vite）曾短暫實作完成，但最終決定**廢棄**，原因如下：
 
-### 路由對應
+- 後端已有 `ConsensusFlow.Portal`（ASP.NET Core MVC）覆蓋完整的 10 個頁面路由
+- 兩套 UI 並存沒有必要，且 SPA 額外增加 Node.js/npm 工具鏈、build pipeline、CORS 管理成本
+- Portal 可以直接在 server-side 整合 auth、AntiForgery、middleware，比純前端 SPA 更符合目前的 MVP 需求
+- 這個專案定位是內部業務工具，不需要前後端分離帶來的彈性
 
-| Route | Page | 功能 |
-|---|---|---|
-| `/` | Dashboard | 儀表板（撈 /api/cases 統計） |
-| `/cases` | CaseList | 案件列表（前端搜尋 + 狀態篩選） |
-| `/cases/new` | CaseCreate | 3 步驟建立案件（選範本 → 填資訊 → POST /api/cases） |
-| `/cases/:id` | CaseDetail | 案件詳情 + 發起操作 |
-| `/cases/:id/topics` | TopicTracking | 議題追蹤 + 確認操作 |
-| `/cases/:id/messages` | MessageTimeline | 訊息時間軸 + mock-ingest |
-| `/cases/:id/ai` | AiCheck | AI 檢核觸發 + 結果顯示 |
-| `/cases/:id/finalize` | FinalOutput | 最終輸出生成 + 結案 |
-| `/templates` | Templates | 範本列表 |
-| `/integrations` | GroupStatus | 整合狀態 + 健康確認 |
+**結果：**
+- `frontend/` 資料夾已加入 `.gitignore`，不進 repo
+- 唯一 UI 入口：`ConsensusFlow.Portal`（port 5124）
+- 所有後續 UI 工作在 Portal 專案內進行
 
-### 設計決策
-- 所有操作的 requestedBy / confirmedBy 固定為 `"王志明"`（無 auth，第一版設計決策）
-- API 失敗一律 graceful fallback（空狀態），不 crash
-- build 輸出 284 KB JS / 16 KB CSS（gzip 後 83 KB / 4 KB）
+### 目前 commit 歷史（vex/omx-bootstrap）
 
-*最後更新：2026-04-01（React 前端 UI 實作完成）*
+| Hash | 說明 |
+|---|---|
+| `8579ca6` | chore: 更新 .gitignore，加入 docs 與 tests 專案 |
+| `40df4c4` | docs: 新增前端啟動說明與 React UI 實作記錄（已作廢） |
+| `0cf9b0e` | feat(frontend): 實作 React + Vite TypeScript 前端完整 MVP（已廢棄） |
+| `45b5006` | feat: 新增 ConsensusFlow.Portal ASP.NET Core MVC 管理介面 |
+| `db6f99d` | docs: 更新 project-memory.md，記錄 Portal 實作與架構決策 |
+| `155d977` | feat: 升級 .NET 10 / EF Core 9，新增 InitialCreate migration |
+| `e2515e0` | feat: 新增 AI、Closure、Integrations 模組，完成 MVP 可編譯狀態 |
+
+*最後更新：2026-04-01（前端決策變更：廢棄 React SPA，採用 ASP.NET MVC Portal）*
