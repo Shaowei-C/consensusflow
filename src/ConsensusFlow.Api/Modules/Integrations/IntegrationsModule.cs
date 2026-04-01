@@ -53,6 +53,45 @@ public sealed class MockWriteBackService(ILogger<MockWriteBackService> logger) :
     }
 }
 
+public sealed class HttpWriteBackService(IHttpClientFactory httpClientFactory, IConfiguration configuration, ILogger<HttpWriteBackService> logger) : IWriteBackService
+{
+    public async Task WriteResultAsync(string caseNumber, string payloadJson, CancellationToken cancellationToken = default)
+    {
+        var baseUrl = configuration["ConsensusFlow:WriteBack:BaseUrl"] ?? throw new InvalidOperationException("WriteBack:BaseUrl 未設定");
+        var endpointPath = configuration["ConsensusFlow:WriteBack:EndpointPath"] ?? "/api/mock-writeback/records";
+        var targetSystem = configuration["ConsensusFlow:WriteBack:TargetSystem"] ?? "ERP";
+
+        var client = httpClientFactory.CreateClient("writeback");
+        var url = $"{baseUrl.TrimEnd('/')}{endpointPath}";
+
+        var body = new
+        {
+            caseNumber,
+            targetSystem,
+            payload = payloadJson,
+            sentAtUtc = DateTimeOffset.UtcNow
+        };
+
+        var content = new StringContent(
+            System.Text.Json.JsonSerializer.Serialize(body),
+            System.Text.Encoding.UTF8,
+            "application/json");
+
+        logger.LogInformation("[HttpWriteBack] POST {Url} caseNumber={CaseNumber}", url, caseNumber);
+
+        var response = await client.PostAsync(url, content, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            logger.LogError("[HttpWriteBack] 回寫失敗 {StatusCode}: {Body}", (int)response.StatusCode, responseBody);
+            throw new InvalidOperationException($"WriteBack 回寫失敗，HTTP {(int)response.StatusCode}：{responseBody}");
+        }
+
+        logger.LogInformation("[HttpWriteBack] 回寫成功 {StatusCode}", (int)response.StatusCode);
+    }
+}
+
 // ─── RabbitMQ 事件匯流排（軟連線，失敗時 no-op）─────────────
 
 public sealed class RabbitMqEventBus : IWorkflowEventBus, IDisposable
@@ -133,7 +172,18 @@ public static class IntegrationsModule
     public static IServiceCollection AddIntegrationsModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IBotGroupService, MockBotGroupService>();
-        services.AddSingleton<IWriteBackService, MockWriteBackService>();
+
+        var useMock = configuration.GetValue<bool>("ConsensusFlow:WriteBack:UseMock", defaultValue: true);
+        if (useMock)
+        {
+            services.AddSingleton<IWriteBackService, MockWriteBackService>();
+        }
+        else
+        {
+            services.AddHttpClient("writeback");
+            services.AddSingleton<IWriteBackService, HttpWriteBackService>();
+        }
+
         services.AddSingleton<IWorkflowEventBus, RabbitMqEventBus>();
         return services;
     }
