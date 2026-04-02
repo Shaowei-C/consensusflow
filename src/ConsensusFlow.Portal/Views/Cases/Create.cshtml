@@ -262,9 +262,11 @@
     div.innerHTML =
       '<div style="display:flex;align-items:center;gap:6px">' +
         '<input type="hidden" name="Participants[' + idx + '].EmployeeId" value="' + escHtml(d.employeeId || '') + '">' +
+        '<input type="hidden" name="Participants[' + idx + '].Name" value="' + escHtml(d.name || '') + '">' +
+        '<input type="hidden" name="Participants[' + idx + '].Department" value="' + escHtml(d.department || '') + '">' +
         '<span style="flex:0 0 80px;font-size:13px;color:var(--text-muted)">' + escHtml(d.employeeId || '') + '</span>' +
-        '<input class="form-control" type="text" name="Participants[' + idx + '].Name" value="' + escHtml(d.name || '') + '" placeholder="姓名 *" style="flex:1.2;min-width:0;' + cmpInput + '">' +
-        '<input class="form-control" type="text" name="Participants[' + idx + '].Department" value="' + escHtml(d.department || '') + '" placeholder="部門" style="flex:1;min-width:0;' + cmpInput + '">' +
+        '<span class="readonly-field" style="flex:1.2;min-width:0">' + escHtml(d.name || '') + '</span>' +
+        '<span class="readonly-field" style="flex:1;min-width:0">' + escHtml(d.department || '') + '</span>' +
         '<select class="form-control" name="Participants[' + idx + '].ParticipantRole" style="flex:0 0 110px;' + cmpInput + '">' + roleOpts + '</select>' +
         '<button type="button" onclick="removeParticipant(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
       '</div>';
