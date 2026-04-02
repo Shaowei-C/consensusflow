@@ -1,3 +1,9 @@
+@using CoreUtil
+@inject IConfiguration Configuration
+@{
+    var currentUser = string.IsNullOrWhiteSpace(Basis.EmployeeId) ? "Guest" : Basis.EmployeeId;
+    var logoutUrl = Configuration["AppSettings:LogoutPage"] ?? "/";
+}
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -27,10 +33,10 @@
     <a href="/templates" class="nav-item @(ViewData["NavActive"] as string == "Templates" ? "active" : "")"><span class="icon">⊞</span>表單範本管理</a>
     <a href="/integrations" class="nav-item @(ViewData["NavActive"] as string == "Integrations" ? "active" : "")"><span class="icon">⊙</span>群組整合狀態</a>
     <div class="sidebar-footer">
-      <div class="avatar-sm">管</div>
+      <div class="avatar-sm">@currentUser.Substring(0, Math.Min(1, currentUser.Length)).ToUpper()</div>
       <div>
-        <div class="user-name">管理員</div>
-        <div class="user-info">Portal 管理介面</div>
+        <div class="user-name">@currentUser</div>
+        <div class="user-info"><a href="@logoutUrl" style="color:inherit;text-decoration:none;">登出</a></div>
       </div>
     </div>
   </aside>

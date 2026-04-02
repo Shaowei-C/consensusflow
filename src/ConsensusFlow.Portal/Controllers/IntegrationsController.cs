@@ -1,10 +1,12 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using ConsensusFlow.Portal.Models.ViewModels;
+using CoreUtil;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ConsensusFlow.Portal.Controllers;
 
+[Auth2(checkPrivilege: false)]
 [Route("integrations")]
 public class IntegrationsController(IHttpClientFactory httpClientFactory) : Controller
 {

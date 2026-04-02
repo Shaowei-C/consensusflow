@@ -1,10 +1,12 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using ConsensusFlow.Portal.Models.ViewModels;
+using CoreUtil;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ConsensusFlow.Portal.Controllers;
 
+[Auth2(checkPrivilege: false)]
 [Route("cases")]
 public class CasesController(IHttpClientFactory httpClientFactory) : Controller
 {
@@ -35,6 +37,12 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
             vm.Templates = await Api.GetFromJsonAsync<List<TemplateSummaryContract>>("/api/templates", JsonOpts) ?? [];
         }
         catch { }
+        // 從 SSO 取得發起人資訊（Dev 環境 SSOEnabled=N 時為空字串）
+        if (!string.IsNullOrWhiteSpace(Basis.EmployeeId))
+        {
+            vm.Form.InitiatorId = Basis.EmployeeId;
+            vm.Form.InitiatorName = Basis.EmployeeId;
+        }
         return View(vm);
     }
 
