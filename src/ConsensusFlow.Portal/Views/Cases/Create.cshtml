@@ -2,145 +2,225 @@
 @{
     ViewData["Title"] = "建立案件";
     ViewData["NavActive"] = "CasesCreate";
+
+    // 嵌入範本欄位定義供 JS 使用
+    var templateFieldsJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Templates
+            .Where(t => t.CurrentVersion is not null)
+            .ToDictionary(
+                t => t.CurrentVersion!.Id.ToString(),
+                t => t.CurrentVersion!.Fields
+                    .OrderBy(f => f.SortOrder)
+                    .Select(f => new { key = f.Key, label = f.Label, fieldType = f.FieldType, isRequired = f.IsRequired, options = f.Options })
+                    .ToList()
+            )
+    );
 }
 
 <header class="topbar">
   <div class="breadcrumb">主要功能 <span>›</span> <a href="/cases">案件列表</a> <span>›</span> 建立案件</div>
 </header>
 
-<div class="content" style="max-width:860px">
+<div class="content">
   @if (!ViewData.ModelState.IsValid)
   {
     <div class="callout callout-danger mb-16">
       <span class="callout-icon">✕</span>
       <div>
         @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-        {
-          <div>@err.ErrorMessage</div>
-        }
+        { <div>@err.ErrorMessage</div> }
       </div>
     </div>
   }
 
-  <form method="post" action="/cases/create">
-    @Html.AntiForgeryToken()
+  @if (!Model.Templates.Any())
+  {
+    <div class="callout callout-warning">
+      <span class="callout-icon">⚠️</span>
+      <div>API 無法連線或尚無啟用中的範本，請先建立範本。</div>
+    </div>
+  }
+  else
+  {
+    <form method="post" action="/cases/create">
+      @Html.AntiForgeryToken()
 
-    @if (Model.Templates.Any())
-    {
+      <!-- Step 1 -->
       <div class="card mb-16">
         <div class="card-header">
-          <div class="card-title">Step 1 — 選擇範本</div>
+          <div class="card-title">Step 1 — 選擇流程範本</div>
         </div>
         <div class="card-body">
-          <div class="form-group">
-            <label class="form-label">範本版本 ID <span class="required">*</span></label>
-            <select class="form-control" name="TemplateVersionId" id="templateVersionId">
-              <option value="">請選擇範本…</option>
-              @foreach (var t in Model.Templates)
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">範本 <span class="required">*</span></label>
+            <select class="form-control" name="TemplateVersionId" id="templateVersionId" style="max-width:420px">
+              <option value="">請選擇…</option>
+              @foreach (var t in Model.Templates.Where(t => t.IsActive && t.CurrentVersion is not null))
               {
-                if (t.CurrentVersion is not null)
-                {
-                  var isSelected = Model.Form.TemplateVersionId == t.CurrentVersion.Id;
-                  <option value="@t.CurrentVersion.Id" selected="@(isSelected ? "selected" : null)">@t.Name（v@(t.CurrentVersion.VersionNumber)）</option>
-                }
+                var isSelected = Model.Form.TemplateVersionId == t.CurrentVersion!.Id;
+                <option value="@t.CurrentVersion!.Id" selected="@(isSelected ? "selected" : null)">@t.Name（v@t.CurrentVersion.VersionNumber）</option>
               }
             </select>
           </div>
 
-          @foreach (var t in Model.Templates)
+          <!-- 選範本後顯示議題預覽 -->
+          @foreach (var t in Model.Templates.Where(t => t.IsActive && t.CurrentVersion is not null))
           {
-            if (t.CurrentVersion is null) continue;
-            <div id="topics-@t.CurrentVersion.Id" style="display:none;margin-top:12px">
-              <div class="text-muted text-sm mb-8">此範本包含以下議題：</div>
-              <div style="display:flex;flex-direction:column;gap:6px">
-                @foreach (var topic in t.CurrentVersion.Topics.OrderBy(tp => tp.SortOrder))
+            <div id="preview-@t.CurrentVersion!.Id" style="display:none">
+              <div class="text-muted text-sm mb-6">此流程包含以下議題：</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                @foreach (var tp in t.CurrentVersion.Topics.OrderBy(tp => tp.SortOrder))
                 {
-                  <div style="display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:13.5px">
-                    <span style="color:@(topic.IsRequired ? "var(--danger)" : "var(--info)")">@(topic.IsRequired ? "★" : "☆")</span>
-                    <span style="font-weight:500">@topic.Name</span>
-                    <span class="badge @(topic.IsRequired ? "badge-danger" : "badge-gray")" style="margin-left:auto">@(topic.IsRequired ? "必要" : "選填")</span>
-                  </div>
+                  <span class="badge @(tp.IsRequired ? "badge-danger" : "badge-gray")">@tp.Name</span>
                 }
               </div>
             </div>
           }
         </div>
       </div>
-    }
-    else
-    {
-      <div class="callout callout-warning mb-16">
-        <span class="callout-icon">⚠️</span>
-        <div>API 無法連線或尚無範本，請先建立範本。</div>
-      </div>
-    }
 
-    <div class="card mb-16">
-      <div class="card-header">
-        <div class="card-title">Step 2 — 填寫基本資訊</div>
-      </div>
-      <div class="card-body">
-        <div class="form-row mb-16">
-          <div class="form-group" style="margin:0">
-            <label class="form-label">料號（Part Number）<span class="required">*</span></label>
-            <input class="form-control" type="text" name="PartNumber" value="@Model.Form.PartNumber" placeholder="例：A7730-XR5">
-          </div>
-          <div class="form-group" style="margin:0">
-            <label class="form-label">專案代碼</label>
-            <input class="form-control" type="text" name="ProjectCode" value="@Model.Form.ProjectCode" placeholder="選填">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">請購部門 <span class="required">*</span></label>
-          <input class="form-control" type="text" name="RequestingDepartment" value="@Model.Form.RequestingDepartment" placeholder="例：製造部">
-        </div>
-        <div class="form-group">
-          <label class="form-label">請購目的 / 背景說明 <span class="required">*</span></label>
-          <textarea class="form-control" name="Background" rows="3" placeholder="說明請購目的與背景">@Model.Form.Background</textarea>
-        </div>
-        <div class="form-row mb-16">
-          <div class="form-group" style="margin:0">
-            <label class="form-label">截止日期 <span class="required">*</span></label>
-            <input class="form-control" type="date" name="DueDate" value="@Model.Form.DueDate">
-          </div>
-          <div class="form-group" style="margin:0">
-            <label class="form-label">優先程度</label>
-            <select class="form-control" name="Priority">
-              <option value="Normal" selected="@(Model.Form.Priority == "Normal" ? "selected" : null)">一般</option>
-              <option value="High" selected="@(Model.Form.Priority == "High" ? "selected" : null)">高優先</option>
-              <option value="Urgent" selected="@(Model.Form.Priority == "Urgent" ? "selected" : null)">緊急</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">發起人姓名 <span class="required">*</span></label>
-          <input class="form-control" type="text" name="InitiatorName" value="@Model.Form.InitiatorName" placeholder="例：王志明">
-        </div>
-        <div class="form-group">
-          <label class="form-label">案件標題（選填，留空自動產生）</label>
-          <input class="form-control" type="text" name="Title" value="@Model.Form.Title" placeholder="留空時自動以「範本名稱 — PN 料號」命名">
-        </div>
-      </div>
-    </div>
+      <!-- Step 2（選範本後顯示） -->
+      <div id="step2" style="display:none">
 
-    <div style="display:flex;gap:12px;justify-content:flex-end">
-      <a href="/cases" class="btn btn-secondary">取消</a>
-      <button type="submit" class="btn btn-primary">建立案件 →</button>
-    </div>
-  </form>
+        <!-- 發起資訊 -->
+        <div class="card mb-16">
+          <div class="card-header">
+            <div class="card-title">Step 2 — 基本資訊</div>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+              <div style="flex:1;min-width:140px">
+                <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起人姓名</div>
+                <input class="form-control" type="text" name="InitiatorName" value="@Model.Form.InitiatorName" style="height:32px;font-size:13px">
+              </div>
+              <div style="flex:0 0 120px">
+                <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起工號</div>
+                <div style="height:32px;line-height:32px;font-size:13px;padding:0 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted)">@Model.Form.InitiatorId</div>
+              </div>
+              <div style="flex:0 0 120px">
+                <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起日期</div>
+                <div style="height:32px;line-height:32px;font-size:13px;padding:0 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted)">@DateTime.Today.ToString("yyyy-MM-dd")</div>
+              </div>
+              <div style="flex:0 0 150px">
+                <div class="form-label" style="font-size:12px;color:var(--text-muted)">截止日期 <span class="required">*</span></div>
+                <input class="form-control" type="date" name="DueDate" value="@Model.Form.DueDate" style="height:32px;font-size:13px">
+              </div>
+              <div style="flex:0 0 110px">
+                <div class="form-label" style="font-size:12px;color:var(--text-muted)">優先等級</div>
+                <select class="form-control" name="Priority" style="height:32px;font-size:13px;padding:2px 7px">
+                  <option value="Normal" selected="@(Model.Form.Priority == "Normal" ? "selected" : null)">一般</option>
+                  <option value="High" selected="@(Model.Form.Priority == "High" ? "selected" : null)">高優先</option>
+                  <option value="Urgent" selected="@(Model.Form.Priority == "Urgent" ? "selected" : null)">緊急</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 範本自訂欄位（動態） -->
+        <div id="custom-fields-card" class="card mb-16" style="display:none">
+          <div class="card-header">
+            <div class="card-title">Step 3 — 自訂欄位</div>
+          </div>
+          <div class="card-body">
+            <div id="custom-fields-container"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <a href="/cases" class="btn btn-secondary">取消</a>
+          <button type="submit" class="btn btn-primary">建立案件 →</button>
+        </div>
+      </div>
+    </form>
+  }
 </div>
 
 <script>
-  (function() {
-    var sel = document.getElementById('templateVersionId');
-    function toggle(id) {
-      document.querySelectorAll('[id^="topics-"]').forEach(function(el) { el.style.display = 'none'; });
-      var target = document.getElementById('topics-' + id);
-      if (target) target.style.display = '';
-    }
-    if (sel) {
-      toggle(sel.value);
-      sel.addEventListener('change', function() { toggle(this.value); });
-    }
-  })();
+(function () {
+  var templateFields = @Html.Raw(templateFieldsJson);
+  var sel = document.getElementById('templateVersionId');
+  var step2 = document.getElementById('step2');
+  var cfCard = document.getElementById('custom-fields-card');
+  var cfContainer = document.getElementById('custom-fields-container');
+
+  function cmpInput(extra) {
+    return 'height:32px;padding:2px 8px;font-size:13px;' + (extra || '');
+  }
+
+  function renderFields(versionId) {
+    // 隱藏所有議題預覽，顯示選到的那個
+    document.querySelectorAll('[id^="preview-"]').forEach(function (el) { el.style.display = 'none'; });
+    var prev = document.getElementById('preview-' + versionId);
+    if (prev) prev.style.display = '';
+
+    // 自訂欄位
+    cfContainer.innerHTML = '';
+    var fields = templateFields[versionId] || [];
+    if (fields.length === 0) { cfCard.style.display = 'none'; return; }
+
+    cfCard.style.display = '';
+    fields.forEach(function (f) {
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:8px';
+
+      var label = document.createElement('label');
+      label.style.cssText = 'flex:0 0 140px;font-size:13px;color:var(--text-secondary)';
+      label.textContent = f.label + (f.isRequired ? ' *' : '');
+
+      var input;
+      if (f.fieldType === 'Select') {
+        input = document.createElement('select');
+        input.className = 'form-control';
+        input.style.cssText = cmpInput('flex:1;max-width:320px');
+        var blank = document.createElement('option');
+        blank.value = ''; blank.textContent = '請選擇…';
+        input.appendChild(blank);
+        (f.options || []).forEach(function (opt) {
+          var o = document.createElement('option'); o.value = opt; o.textContent = opt;
+          input.appendChild(o);
+        });
+      } else if (f.fieldType === 'Multiline') {
+        input = document.createElement('textarea');
+        input.className = 'form-control';
+        input.rows = 2;
+        input.style.cssText = 'flex:1;max-width:480px;font-size:13px;padding:4px 8px;resize:none';
+      } else if (f.fieldType === 'Date') {
+        input = document.createElement('input');
+        input.type = 'date';
+        input.className = 'form-control';
+        input.style.cssText = cmpInput('flex:0 0 160px');
+      } else if (f.fieldType === 'Number') {
+        input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'form-control';
+        input.style.cssText = cmpInput('flex:0 0 140px');
+      } else {
+        input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'form-control';
+        input.style.cssText = cmpInput('flex:1;max-width:360px');
+      }
+      input.name = 'FieldValues[' + f.key + ']';
+      if (f.isRequired) input.required = true;
+
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      cfContainer.appendChild(wrap);
+    });
+  }
+
+  function onTemplateChange() {
+    var id = sel.value;
+    if (!id) { step2.style.display = 'none'; return; }
+    step2.style.display = '';
+    renderFields(id);
+  }
+
+  if (sel) {
+    sel.addEventListener('change', onTemplateChange);
+    // 若已選（validation 失敗 re-render）
+    if (sel.value) onTemplateChange();
+  }
+})();
 </script>

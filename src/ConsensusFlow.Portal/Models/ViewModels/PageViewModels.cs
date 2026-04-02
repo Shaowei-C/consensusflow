@@ -56,14 +56,12 @@ public sealed class CreateCaseViewModel
 public sealed class CreateCaseFormModel
 {
     public Guid TemplateVersionId { get; set; }
-    public string PartNumber { get; set; } = string.Empty;
-    public string RequestingDepartment { get; set; } = string.Empty;
-    public string Background { get; set; } = string.Empty;
-    public string DueDate { get; set; } = string.Empty;
-    public string InitiatorName { get; set; } = string.Empty;
-    public string? ProjectCode { get; set; }
+    public string InitiatorName { get; set; } = "測試使用者";
+    public string InitiatorId { get; set; } = "T001";
+    public string DueDate { get; set; } = DateTime.Today.AddDays(30).ToString("yyyy-MM-dd");
     public string Priority { get; set; } = "Normal";
-    public string? Title { get; set; }
+    /// <summary>範本自訂欄位值，key = TemplateField.Key</summary>
+    public Dictionary<string, string> FieldValues { get; set; } = new();
 }
 
 // ─── Templates ────────────────────────────────────────────────
