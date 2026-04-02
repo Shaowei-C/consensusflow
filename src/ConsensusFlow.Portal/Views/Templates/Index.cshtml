@@ -59,6 +59,7 @@
             <div class="card-header">
               <div class="card-title">@t.Name — 範本詳情</div>
               <div style="display:flex;gap:6px">
+                <a href="/templates/@t.Id/versions" class="btn btn-secondary btn-sm">歷史版本</a>
                 <a href="/templates/@t.Id/edit" class="btn btn-secondary btn-sm">✎ 編輯</a>
                 @if (t.IsActive)
                 {

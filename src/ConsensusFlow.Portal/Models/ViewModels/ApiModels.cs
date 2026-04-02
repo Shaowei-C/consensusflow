@@ -45,6 +45,14 @@ public sealed record AiEvaluationContract(Guid Id, Guid CaseId, string Requested
 public sealed record FinalOutputDraftContract(Guid Id, Guid CaseId, string Summary, string TopicConclusionsJson, string Risks, string TargetSystem, string DocumentNumber, string StructuredPayloadJson, bool IsApproved, string? ReviewedBy, DateTimeOffset GeneratedAtUtc, DateTimeOffset? ReviewedAtUtc);
 public sealed record WriteBackRecordContract(Guid Id, string TargetSystem, string DocumentNumber, string Status, string? CorrelationId, DateTimeOffset RequestedAtUtc, DateTimeOffset? CompletedAtUtc);
 
+// ─── Template AI ──────────────────────────────────────────────
+
+public sealed record AiChatMessageContract(string Role, string Content);
+public sealed record TemplateDraftFieldContract(string Key, string Label, int FieldType, bool IsRequired, int SortOrder);
+public sealed record TemplateDraftTopicContract(string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
+public sealed record TemplateDraftDataContract(string Code, string Name, string Description, string DefaultOutputTarget, IReadOnlyList<TemplateDraftFieldContract> Fields, IReadOnlyList<TemplateDraftTopicContract> Topics);
+public sealed record TemplateDraftResponseContract(string Reply, TemplateDraftDataContract? Draft);
+
 // ─── Integrations ─────────────────────────────────────────────
 
 public sealed record IntegrationsStatusResponse(string BotService, string WriteBackService, string Status);

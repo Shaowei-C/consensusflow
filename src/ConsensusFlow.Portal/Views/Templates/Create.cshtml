@@ -9,6 +9,9 @@
 
 <header class="topbar">
   <div class="breadcrumb">設定 <span>›</span> <a href="/templates">表單範本管理</a> <span>›</span> 新增範本</div>
+  <div class="topbar-actions">
+    @await Html.PartialAsync("_AiDraftPanel")
+  </div>
 </header>
 
 <div class="content" style="max-width:860px">
@@ -227,5 +230,30 @@
   var preloadedTopics = @Html.Raw(topicsJson);
   preloadedFields.forEach(addFieldRow);
   preloadedTopics.forEach(addTopicRow);
+
+  // AI 草稿套用：清除現有資料並填入 AI 生成的內容
+  window.applyAiDraft = function (draft) {
+    if (!draft) return;
+    var set = function (name, val) {
+      var el = document.querySelector('[name="' + name + '"]');
+      if (el) el.value = val || '';
+    };
+    set('Code', draft.code);
+    set('Name', draft.name);
+    set('Description', draft.description);
+    set('DefaultOutputTarget', draft.defaultOutputTarget);
+
+    // 清除並重建 Fields
+    document.getElementById('fields-container').innerHTML = '';
+    fieldCounter = 0;
+    (draft.fields || []).forEach(addFieldRow);
+    syncEmpty('fields-container', 'fields-empty');
+
+    // 清除並重建 Topics
+    document.getElementById('topics-container').innerHTML = '';
+    topicCounter = 0;
+    (draft.topics || []).forEach(addTopicRow);
+    syncEmpty('topics-container', 'topics-empty');
+  };
 })();
 </script>

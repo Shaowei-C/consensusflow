@@ -83,7 +83,15 @@ public sealed record PatchTemplateRequest(string Name, string Description, strin
 
 public static class TemplateModule
 {
-    public static IServiceCollection AddTemplatesModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddTemplatesModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        var useMock = configuration.GetValue<bool>("ConsensusFlow:AI:UseMock", defaultValue: true);
+        if (useMock)
+            services.AddSingleton<ITemplateAiService, MockTemplateAiService>();
+        else
+            services.AddSingleton<ITemplateAiService, HttpTemplateAiService>();
+        return services;
+    }
 
     public static IEndpointRouteBuilder MapTemplateEndpoints(this IEndpointRouteBuilder app)
     {
@@ -246,6 +254,39 @@ public static class TemplateModule
             await db.SaveChangesAsync(cancellationToken);
 
             return Results.NoContent();
+        });
+
+        // GET /api/templates/{templateId}/versions — 所有版本（含 Fields/Topics）
+        group.MapGet("/{templateId:guid}/versions", async (Guid templateId, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var exists = await db.FormTemplates.AnyAsync(x => x.Id == templateId, cancellationToken);
+            if (!exists) return Results.NotFound();
+
+            var versions = await db.TemplateVersions
+                .Include(x => x.Fields)
+                .Include(x => x.Topics)
+                .Where(x => x.FormTemplateId == templateId)
+                .OrderByDescending(x => x.VersionNumber)
+                .ToListAsync(cancellationToken);
+
+            return Results.Ok(versions.Select(MapVersion));
+        });
+
+        // POST /api/templates/ai/draft — AI 生成範本草稿（多輪對話）
+        group.MapPost("/ai/draft", async (TemplateDraftRequest request, ITemplateAiService aiService, CancellationToken cancellationToken) =>
+        {
+            if (request.Messages is null || request.Messages.Count == 0)
+                return Results.BadRequest(new { message = "messages 不可為空" });
+
+            try
+            {
+                var result = await aiService.GenerateDraftAsync(request.Messages, cancellationToken);
+                return Results.Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return Results.Problem(title: "AI 服務錯誤", detail: ex.Message, statusCode: 500);
+            }
         });
 
         return app;

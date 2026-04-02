@@ -21,6 +21,37 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
         _ => 0
     };
 
+    // GET /templates/{id}/versions
+    [HttpGet("{id:guid}/versions")]
+    public async Task<IActionResult> Versions(Guid id)
+    {
+        var vm = new TemplateVersionsViewModel { TemplateId = id };
+        try
+        {
+            var template = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts);
+            vm.TemplateName = template?.Name ?? string.Empty;
+            vm.Versions = await Api.GetFromJsonAsync<List<TemplateVersionContract>>($"/api/templates/{id}/versions", JsonOpts) ?? [];
+        }
+        catch { }
+        return View(vm);
+    }
+
+    // POST /templates/ai-draft — proxy 到 API，讓 Portal JS 可呼叫
+    [HttpPost("ai-draft")]
+    public async Task<IActionResult> AiDraft([FromBody] AiDraftProxyRequest request)
+    {
+        try
+        {
+            var resp = await Api.PostAsJsonAsync("/api/templates/ai/draft", new { messages = request.Messages }, JsonOpts);
+            var body = await resp.Content.ReadAsStringAsync();
+            return Content(body, "application/json");
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { reply = $"服務錯誤：{ex.Message}", draft = (object?)null });
+        }
+    }
+
     // GET /templates
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid? selected)

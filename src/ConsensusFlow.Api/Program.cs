@@ -20,7 +20,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddConsensusFlowPersistence(builder.Configuration, builder.Environment);
-builder.Services.AddTemplatesModule();
+builder.Services.AddTemplatesModule(builder.Configuration);
 builder.Services.AddCasesModule();
 builder.Services.AddAiModule(builder.Configuration);
 builder.Services.AddClosureModule();

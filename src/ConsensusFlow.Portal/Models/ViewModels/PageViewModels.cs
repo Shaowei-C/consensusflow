@@ -109,6 +109,13 @@ public sealed class CreateTemplateTopicInput
     public int SortOrder { get; set; }
 }
 
+public sealed class TemplateVersionsViewModel
+{
+    public Guid TemplateId { get; set; }
+    public string TemplateName { get; set; } = string.Empty;
+    public IReadOnlyList<TemplateVersionContract> Versions { get; set; } = [];
+}
+
 public sealed class EditTemplateViewModel
 {
     public Guid TemplateId { get; set; }
@@ -126,6 +133,11 @@ public sealed class EditTemplateFormModel
     public string SaveMode { get; set; } = "EditInPlace";
     public List<CreateTemplateFieldInput> Fields { get; set; } = [];
     public List<CreateTemplateTopicInput> Topics { get; set; } = [];
+}
+
+public sealed class AiDraftProxyRequest
+{
+    public IReadOnlyList<AiChatMessageContract> Messages { get; set; } = [];
 }
 
 // ─── Integrations ─────────────────────────────────────────────
