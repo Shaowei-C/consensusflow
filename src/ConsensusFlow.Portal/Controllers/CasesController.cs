@@ -18,7 +18,8 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
         var vm = new CasesIndexViewModel();
         try
         {
-            vm.Cases = await Api.GetFromJsonAsync<List<CaseSummaryContract>>("/api/cases", JsonOpts) ?? [];
+            var all = await Api.GetFromJsonAsync<List<CaseSummaryContract>>("/api/cases", JsonOpts) ?? [];
+            vm.Cases = all.Where(c => c.Status != "Voided").ToList();
         }
         catch { }
         return View(vm);
