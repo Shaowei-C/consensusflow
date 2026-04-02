@@ -293,7 +293,10 @@ public static class CaseModule
 
         group.MapPost("/", async (CreateCaseRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
         {
+            // AsNoTracking：建立案件時只需讀取範本資料，不需要 EF 追蹤
+            // 避免 EF relationship fixup 將範本 entities 意外標記為 Modified
             var templateVersion = await db.TemplateVersions
+                .AsNoTracking()
                 .Include(x => x.FormTemplate)
                 .Include(x => x.Fields.OrderBy(f => f.SortOrder))
                 .Include(x => x.Topics.OrderBy(t => t.SortOrder))
