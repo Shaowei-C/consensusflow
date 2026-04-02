@@ -22,6 +22,12 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
         _ => 0
     };
 
+    // OptionsRaw（逗號分隔）→ string[]，空值回傳 null
+    private static string[]? ParseOptions(string? raw) =>
+        string.IsNullOrWhiteSpace(raw)
+            ? null
+            : raw.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+
     // GET /templates/{id}/versions
     [HttpGet("{id:guid}/versions")]
     public async Task<IActionResult> Versions(Guid id)
@@ -125,7 +131,8 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                     Label = f.Label,
                     FieldType = MapFieldTypeToInt(f.FieldType),
                     IsRequired = f.IsRequired,
-                    SortOrder = f.SortOrder
+                    SortOrder = f.SortOrder,
+                    OptionsRaw = f.Options.Any() ? string.Join(",", f.Options) : null
                 }).ToList() ?? [],
                 Topics = v?.Topics.OrderBy(t => t.SortOrder).Select(t => new CreateTemplateTopicInput
                 {
@@ -185,7 +192,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                     fieldType = f.FieldType,
                     isRequired = f.IsRequired,
                     sortOrder = f.SortOrder > 0 ? f.SortOrder : i + 1,
-                    options = (IReadOnlyCollection<string>?)null
+                    options = (IReadOnlyCollection<string>?)ParseOptions(f.OptionsRaw)
                 }).ToList(),
                 topics = form.Topics.Select((t, i) => new
                 {

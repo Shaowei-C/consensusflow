@@ -107,6 +107,8 @@ public sealed class CreateTemplateFieldInput
     public int FieldType { get; set; }
     public bool IsRequired { get; set; }
     public int SortOrder { get; set; }
+    /// <summary>下拉選項，逗號分隔（FieldType=3 時使用）</summary>
+    public string? OptionsRaw { get; set; }
 }
 
 public sealed class CreateTemplateTopicInput
