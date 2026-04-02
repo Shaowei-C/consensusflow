@@ -11,6 +11,16 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
     private HttpClient Api => httpClientFactory.CreateClient("ApiClient");
 
+    // API 回傳的 FieldType 是字串（enum），對應回整數供表單使用
+    private static int MapFieldTypeToInt(string fieldType) => fieldType switch
+    {
+        "Text" => 0,
+        "Multiline" => 1,
+        "Date" => 2,
+        "Select" => 3,
+        _ => 0
+    };
+
     // GET /templates
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid? selected)
@@ -25,6 +35,162 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
         }
         catch { }
         return View(vm);
+    }
+
+    // GET /templates/{id}/edit
+    [HttpGet("{id:guid}/edit")]
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        TemplateSummaryContract? template = null;
+        try { template = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
+        catch { }
+
+        if (template is null) return NotFound();
+
+        var v = template.CurrentVersion;
+        var vm = new EditTemplateViewModel
+        {
+            TemplateId = id,
+            CurrentVersionId = v?.Id ?? Guid.Empty,
+            Form = new EditTemplateFormModel
+            {
+                Name = template.Name,
+                Description = template.Description,
+                DefaultOutputTarget = template.DefaultOutputTarget,
+                Notes = v?.Notes,
+                Fields = v?.Fields.OrderBy(f => f.SortOrder).Select(f => new CreateTemplateFieldInput
+                {
+                    Key = f.Key,
+                    Label = f.Label,
+                    FieldType = MapFieldTypeToInt(f.FieldType),
+                    IsRequired = f.IsRequired,
+                    SortOrder = f.SortOrder
+                }).ToList() ?? [],
+                Topics = v?.Topics.OrderBy(t => t.SortOrder).Select(t => new CreateTemplateTopicInput
+                {
+                    Code = t.Code,
+                    Name = t.Name,
+                    Description = t.Description,
+                    OwnerDepartmentHint = t.OwnerDepartmentHint,
+                    IsRequired = t.IsRequired,
+                    SortOrder = t.SortOrder
+                }).ToList() ?? []
+            }
+        };
+        return View(vm);
+    }
+
+    // POST /templates/{id}/edit
+    [HttpPost("{id:guid}/edit")]
+    public async Task<IActionResult> Edit(Guid id, EditTemplateFormModel form)
+    {
+        if (string.IsNullOrWhiteSpace(form.Name))
+            ModelState.AddModelError(nameof(form.Name), "名稱為必填");
+        if (!ModelState.IsValid)
+        {
+            // 重建 ViewModel 以取得 CurrentVersionId
+            TemplateSummaryContract? t = null;
+            try { t = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
+            catch { }
+            return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = t?.CurrentVersion?.Id ?? Guid.Empty, Form = form });
+        }
+
+        try
+        {
+            // 永遠先 PATCH 基本資訊
+            var patchResp = await Api.PatchAsJsonAsync($"/api/templates/{id}", new
+            {
+                name = form.Name,
+                description = form.Description ?? string.Empty,
+                defaultOutputTarget = form.DefaultOutputTarget ?? string.Empty
+            }, JsonOpts);
+
+            if (!patchResp.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError(string.Empty, $"更新基本資訊失敗：{await patchResp.Content.ReadAsStringAsync()}");
+                return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = Guid.Empty, Form = form });
+            }
+
+            // 依 SaveMode 決定如何處理版本
+            var versionPayload = new
+            {
+                notes = form.Notes ?? string.Empty,
+                outputDefinitionJson = "{}",
+                fields = form.Fields.Select((f, i) => new
+                {
+                    key = f.Key,
+                    label = f.Label,
+                    fieldType = f.FieldType,
+                    isRequired = f.IsRequired,
+                    sortOrder = f.SortOrder > 0 ? f.SortOrder : i + 1,
+                    options = (IReadOnlyCollection<string>?)null
+                }).ToList(),
+                topics = form.Topics.Select((t, i) => new
+                {
+                    code = t.Code,
+                    name = t.Name,
+                    description = t.Description ?? string.Empty,
+                    ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
+                    isRequired = t.IsRequired,
+                    sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1
+                }).ToList()
+            };
+
+            HttpResponseMessage versionResp;
+            if (form.SaveMode == "NewVersion")
+            {
+                versionResp = await Api.PostAsJsonAsync($"/api/templates/{id}/versions", versionPayload, JsonOpts);
+            }
+            else
+            {
+                // EditInPlace：需要 currentVersionId，從 API 重新取得
+                TemplateSummaryContract? current = null;
+                try { current = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
+                catch { }
+
+                var versionId = current?.CurrentVersion?.Id;
+                if (versionId is null)
+                {
+                    // 沒有版本時改用新增版本
+                    versionResp = await Api.PostAsJsonAsync($"/api/templates/{id}/versions", versionPayload, JsonOpts);
+                }
+                else
+                {
+                    versionResp = await Api.PutAsJsonAsync($"/api/templates/{id}/versions/{versionId}", versionPayload, JsonOpts);
+                }
+            }
+
+            if (!versionResp.IsSuccessStatusCode)
+            {
+                ModelState.AddModelError(string.Empty, $"更新版本失敗：{await versionResp.Content.ReadAsStringAsync()}");
+                return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = Guid.Empty, Form = form });
+            }
+
+            return RedirectToAction(nameof(Index), new { selected = id });
+        }
+        catch (Exception ex)
+        {
+            ModelState.AddModelError(string.Empty, $"API 錯誤：{ex.Message}");
+        }
+
+        return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = Guid.Empty, Form = form });
+    }
+
+    // POST /templates/{id}/delete
+    [HttpPost("{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            var resp = await Api.DeleteAsync($"/api/templates/{id}");
+            if (!resp.IsSuccessStatusCode)
+                TempData["Error"] = $"停用失敗：{await resp.Content.ReadAsStringAsync()}";
+        }
+        catch (Exception ex)
+        {
+            TempData["Error"] = $"API 錯誤：{ex.Message}";
+        }
+        return RedirectToAction(nameof(Index));
     }
 
     // GET /templates/create

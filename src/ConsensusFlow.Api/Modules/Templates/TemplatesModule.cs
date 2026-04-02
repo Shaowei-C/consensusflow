@@ -79,6 +79,7 @@ public sealed record TemplateFieldInput(string Key, string Label, TemplateFieldT
 public sealed record TemplateTopicInput(string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
 public sealed record CreateTemplateRequest(string Code, string Name, string Description, string DefaultOutputTarget, string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
 public sealed record CreateTemplateVersionRequest(string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
+public sealed record PatchTemplateRequest(string Name, string Description, string DefaultOutputTarget);
 
 public static class TemplateModule
 {
@@ -120,7 +121,7 @@ public static class TemplateModule
                 return Results.Conflict(new { message = $"Template code '{request.Code}' already exists." });
             }
 
-            var template = new FormTemplate
+        var template = new FormTemplate
             {
                 Id = Guid.NewGuid(),
                 Code = request.Code.Trim(),
@@ -155,6 +156,67 @@ public static class TemplateModule
             await db.SaveChangesAsync(cancellationToken);
 
             return Results.Created($"/api/templates/{templateId}", new { templateId, versionId = version.Id, version = nextVersion });
+        });
+
+        // PATCH /api/templates/{templateId} — 更新基本資訊（不動版本）
+        group.MapPatch("/{templateId:guid}", async (Guid templateId, PatchTemplateRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var template = await db.FormTemplates.FirstOrDefaultAsync(x => x.Id == templateId, cancellationToken);
+            if (template is null)
+            {
+                return Results.NotFound();
+            }
+
+            template.Name = request.Name.Trim();
+            template.Description = request.Description.Trim();
+            template.DefaultOutputTarget = request.DefaultOutputTarget.Trim();
+            db.AddCaseAudit(null, "template.updated", AuditActorType.System, "system", $"更新範本基本資訊 {template.Code}");
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.NoContent();
+        });
+
+        // PUT /api/templates/{templateId}/versions/{versionId} — 原地替換版本內容
+        group.MapPut("/{templateId:guid}/versions/{versionId:guid}", async (Guid templateId, Guid versionId, CreateTemplateVersionRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var version = await db.TemplateVersions
+                .Include(x => x.Fields)
+                .Include(x => x.Topics)
+                .FirstOrDefaultAsync(x => x.Id == versionId && x.FormTemplateId == templateId, cancellationToken);
+            if (version is null)
+            {
+                return Results.NotFound();
+            }
+
+            // 清除舊欄位與議題，重新寫入
+            db.TemplateFields.RemoveRange(version.Fields);
+            db.TemplateTopics.RemoveRange(version.Topics);
+            version.Notes = request.Notes.Trim();
+
+            var newVersion = BuildVersion(templateId, version.VersionNumber, request.Notes, request.OutputDefinitionJson, request.Fields, request.Topics);
+            foreach (var f in newVersion.Fields) { f.TemplateVersionId = version.Id; db.TemplateFields.Add(f); }
+            foreach (var t in newVersion.Topics) { t.TemplateVersionId = version.Id; db.TemplateTopics.Add(t); }
+
+            db.AddCaseAudit(null, "template.version.updated", AuditActorType.System, "system", $"原地更新範本版本 v{version.VersionNumber}");
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.NoContent();
+        });
+
+        // DELETE /api/templates/{templateId} — 軟刪除（IsActive = false）
+        group.MapDelete("/{templateId:guid}", async (Guid templateId, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var template = await db.FormTemplates.FirstOrDefaultAsync(x => x.Id == templateId, cancellationToken);
+            if (template is null)
+            {
+                return Results.NotFound();
+            }
+
+            template.IsActive = false;
+            db.AddCaseAudit(null, "template.deactivated", AuditActorType.System, "system", $"停用範本 {template.Code}");
+            await db.SaveChangesAsync(cancellationToken);
+
+            return Results.NoContent();
         });
 
         return app;

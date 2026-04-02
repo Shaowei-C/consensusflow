@@ -109,6 +109,25 @@ public sealed class CreateTemplateTopicInput
     public int SortOrder { get; set; }
 }
 
+public sealed class EditTemplateViewModel
+{
+    public Guid TemplateId { get; set; }
+    public Guid CurrentVersionId { get; set; }
+    public EditTemplateFormModel Form { get; set; } = new();
+}
+
+public sealed class EditTemplateFormModel
+{
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? DefaultOutputTarget { get; set; }
+    public string? Notes { get; set; }
+    /// <summary>EditInPlace 或 NewVersion</summary>
+    public string SaveMode { get; set; } = "EditInPlace";
+    public List<CreateTemplateFieldInput> Fields { get; set; } = [];
+    public List<CreateTemplateTopicInput> Topics { get; set; } = [];
+}
+
 // ─── Integrations ─────────────────────────────────────────────
 
 public sealed class IntegrationsIndexViewModel

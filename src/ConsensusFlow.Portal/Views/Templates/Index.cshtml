@@ -12,6 +12,10 @@
 </header>
 
 <div class="content">
+  @if (TempData["Error"] is string errMsg)
+  {
+    <div class="callout callout-danger mb-16"><span class="callout-icon">✕</span><div>@errMsg</div></div>
+  }
   @if (!Model.Templates.Any())
   {
     <div class="callout callout-info"><span class="callout-icon">ℹ</span><div>尚無範本，或 API 無法連線。</div></div>
@@ -54,6 +58,16 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">@t.Name — 範本詳情</div>
+              <div style="display:flex;gap:6px">
+                <a href="/templates/@t.Id/edit" class="btn btn-secondary btn-sm">✎ 編輯</a>
+                @if (t.IsActive)
+                {
+                  <form method="post" action="/templates/@t.Id/delete" style="display:inline" onsubmit="return confirm('確定要停用「@t.Name」？')">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color:var(--danger)">停用</button>
+                  </form>
+                }
+              </div>
             </div>
             <div class="card-body">
               @if (t.CurrentVersion is not null)
