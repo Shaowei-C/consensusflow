@@ -41,7 +41,7 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
         if (!string.IsNullOrWhiteSpace(Basis.EmployeeId))
         {
             vm.Form.InitiatorId = Basis.EmployeeId;
-            vm.Form.InitiatorName = Basis.EmployeeId;
+            vm.Form.InitiatorName = Basis.UserDesc ?? Basis.EmployeeId;
         }
         return View(vm);
     }
@@ -73,6 +73,7 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
                 .Where(p => !string.IsNullOrWhiteSpace(p.Name))
                 .Select(p => new
                 {
+                    employeeId = p.EmployeeId.Trim(),
                     name = p.Name.Trim(),
                     department = p.Department.Trim(),
                     roleTitle = p.RoleTitle.Trim(),
@@ -209,6 +210,31 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
         }
         catch { }
         return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    // GET /cases/employees/search?q= — proxy 到 Auth2Svc 員工查詢
+    [HttpGet("employees/search")]
+    public async Task<IActionResult> EmployeeSearch([FromQuery] string q, [FromServices] IConfiguration config)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Length < 1)
+            return Json(Array.Empty<object>());
+
+        var auth2Url = (config["AppSettings:Auth2Url"] ?? "http://fp-web.fitipower.inc/Auth2Svc/").TrimEnd('/');
+        var url = $"{auth2Url}/api/profile/employee/{Uri.EscapeDataString(q)}/active";
+        try
+        {
+            var http = httpClientFactory.CreateClient();
+            var resp = await http.GetAsync(url);
+            if (!resp.IsSuccessStatusCode)
+                return Json(Array.Empty<object>());
+
+            var json = await resp.Content.ReadAsStringAsync();
+            return Content(json, "application/json");
+        }
+        catch
+        {
+            return Json(Array.Empty<object>());
+        }
     }
 
     private async Task<T?> GetOrNull<T>(string url) where T : class

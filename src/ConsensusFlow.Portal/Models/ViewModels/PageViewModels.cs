@@ -67,6 +67,7 @@ public sealed class CreateCaseFormModel
 
 public sealed class CreateCaseParticipantInput
 {
+    public string EmployeeId { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Department { get; set; } = string.Empty;
     public string RoleTitle { get; set; } = string.Empty;

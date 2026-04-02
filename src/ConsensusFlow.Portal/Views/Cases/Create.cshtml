@@ -124,14 +124,20 @@
         <div class="card mb-16">
           <div class="card-header">
             <div class="card-title">Step 4 — 參與者</div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="addParticipantRow()">＋ 加入參與者</button>
           </div>
           <div class="card-body" style="padding-bottom:10px">
+            <!-- 搜尋框 -->
+            <div style="display:flex;gap:6px;margin-bottom:8px;position:relative">
+              <input id="emp-search-input" type="text" class="form-control" placeholder="輸入工號或姓名搜尋員工…"
+                style="flex:1;height:32px;padding:2px 8px;font-size:13px" autocomplete="off">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="empSearch()" style="white-space:nowrap">搜尋</button>
+              <div id="emp-dropdown" style="display:none;position:absolute;top:36px;left:0;right:60px;z-index:100;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.08)"></div>
+            </div>
+            <!-- 已加入列表 header -->
             <div id="participants-header" style="display:none;padding:0 4px 4px;font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center">
-              <span style="min-width:22px"></span>
+              <span style="flex:0 0 80px">工號</span>
               <span style="flex:1.2">姓名</span>
               <span style="flex:1">部門</span>
-              <span style="flex:1">職稱</span>
               <span style="flex:0 0 110px">角色</span>
               <span style="width:28px"></span>
             </div>
@@ -177,6 +183,61 @@
     ['Observer', '觀察者']
   ];
 
+  // ── 員工搜尋 ──
+  var empSearchInput = document.getElementById('emp-search-input');
+  var empDropdown = document.getElementById('emp-dropdown');
+
+  function escHtml(s) {
+    return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  window.empSearch = function () {
+    var q = empSearchInput.value.trim();
+    if (!q) return;
+    empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:var(--text-muted)">搜尋中…</div>';
+    empDropdown.style.display = 'block';
+    fetch('/cases/employees/search?q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!Array.isArray(data) || data.length === 0) {
+          empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:var(--text-muted)">查無結果</div>';
+          return;
+        }
+        empDropdown.innerHTML = data.map(function (e) {
+          var empId = escHtml(e.empID || e.EmpID || '');
+          var name  = escHtml(e.empName || e.EmpName || '');
+          var dept  = escHtml(e.deptNo || e.DeptNo || '');
+          return '<div class="emp-item" onclick="pickEmployee(' +
+            JSON.stringify(empId) + ',' + JSON.stringify(name) + ',' + JSON.stringify(dept) +
+            ')" style="padding:6px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)">' +
+            '<span style="font-weight:600">' + empId + '</span>' +
+            ' <span>' + name + '</span>' +
+            ' <span style="color:var(--text-muted);font-size:11px">' + dept + '</span>' +
+            '</div>';
+        }).join('');
+      })
+      .catch(function () {
+        empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:#c00">查詢失敗</div>';
+      });
+  };
+
+  window.pickEmployee = function (empId, name, dept) {
+    empDropdown.style.display = 'none';
+    empSearchInput.value = '';
+    addParticipantRow({ employeeId: empId, name: name, department: dept });
+  };
+
+  // 點外部收起
+  document.addEventListener('click', function (e) {
+    if (!empDropdown.contains(e.target) && e.target !== empSearchInput)
+      empDropdown.style.display = 'none';
+  });
+
+  // Enter 觸發搜尋
+  empSearchInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); empSearch(); }
+  });
+
   function syncParticipants() {
     var hasRows = pContainer.querySelectorAll('.p-row').length > 0;
     pEmpty.style.display = hasRows ? 'none' : '';
@@ -195,10 +256,10 @@
     div.style.cssText = 'padding:3px 6px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:3px;border:1px solid var(--border)';
     div.innerHTML =
       '<div style="display:flex;align-items:center;gap:6px">' +
-        '<span style="font-size:11px;color:var(--text-muted);min-width:22px;text-align:right">' + (pContainer.querySelectorAll('.p-row').length + 1) + '</span>' +
-        '<input class="form-control" type="text" name="Participants[' + idx + '].Name" value="' + (d.name || '') + '" placeholder="姓名 *" style="flex:1.2;min-width:0;' + cmpInput + '">' +
-        '<input class="form-control" type="text" name="Participants[' + idx + '].Department" value="' + (d.department || '') + '" placeholder="部門" style="flex:1;min-width:0;' + cmpInput + '">' +
-        '<input class="form-control" type="text" name="Participants[' + idx + '].RoleTitle" value="' + (d.roleTitle || '') + '" placeholder="職稱" style="flex:1;min-width:0;' + cmpInput + '">' +
+        '<input type="hidden" name="Participants[' + idx + '].EmployeeId" value="' + escHtml(d.employeeId || '') + '">' +
+        '<span style="flex:0 0 80px;font-size:13px;color:var(--text-muted)">' + escHtml(d.employeeId || '') + '</span>' +
+        '<input class="form-control" type="text" name="Participants[' + idx + '].Name" value="' + escHtml(d.name || '') + '" placeholder="姓名 *" style="flex:1.2;min-width:0;' + cmpInput + '">' +
+        '<input class="form-control" type="text" name="Participants[' + idx + '].Department" value="' + escHtml(d.department || '') + '" placeholder="部門" style="flex:1;min-width:0;' + cmpInput + '">' +
         '<select class="form-control" name="Participants[' + idx + '].ParticipantRole" style="flex:0 0 110px;' + cmpInput + '">' + roleOpts + '</select>' +
         '<button type="button" onclick="removeParticipant(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
       '</div>';
