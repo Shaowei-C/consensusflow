@@ -72,8 +72,8 @@ public sealed class CreateCaseParticipantInput
     public string Department { get; set; } = string.Empty;
     public string RoleTitle { get; set; } = string.Empty;
     public string Responsibility { get; set; } = string.Empty;
-    /// <summary>Initiator / Coordinator / Stakeholder / TopicOwner / Observer</summary>
-    public string ParticipantRole { get; set; } = "Stakeholder";
+    /// <summary>Responder / FYI</summary>
+    public string ParticipantRole { get; set; } = "Responder";
 }
 
 // ─── Templates ────────────────────────────────────────────────

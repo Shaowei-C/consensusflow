@@ -27,11 +27,8 @@ public enum CasePriority
 
 public enum ParticipantRole
 {
-    Initiator,
-    Coordinator,
-    Stakeholder,
-    TopicOwner,
-    Observer
+    Responder,  // 回復人員：需要確認/回饋
+    FYI,        // 知會者：僅抄送
 }
 
 public enum ParticipantJoinStatus

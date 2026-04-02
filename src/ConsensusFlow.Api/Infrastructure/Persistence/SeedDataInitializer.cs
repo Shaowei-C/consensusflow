@@ -138,10 +138,10 @@ public sealed class SeedDataInitializer(ConsensusFlowDbContext db, ILogger<SeedD
         }
 
         // 參與者
-        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "王小明", Department = "採購部", RoleTitle = "採購專員", Responsibility = "發起與追蹤案件進度", ParticipantRole = ParticipantRole.Initiator, JoinStatus = ParticipantJoinStatus.Joined });
-        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "陳工程師", Department = "研發部", RoleTitle = "硬體工程師", Responsibility = "評估技術可行性", ParticipantRole = ParticipantRole.TopicOwner, JoinStatus = ParticipantJoinStatus.Joined });
-        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "林品保", Department = "品保部", RoleTitle = "品保工程師", Responsibility = "品質規格確認", ParticipantRole = ParticipantRole.TopicOwner, JoinStatus = ParticipantJoinStatus.Joined });
-        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "張經理", Department = "生管部", RoleTitle = "生管經理", Responsibility = "時程影響評估", ParticipantRole = ParticipantRole.Stakeholder, JoinStatus = ParticipantJoinStatus.Invited });
+        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "王小明", Department = "採購部", RoleTitle = "採購專員", Responsibility = "發起與追蹤案件進度", ParticipantRole = ParticipantRole.Responder, JoinStatus = ParticipantJoinStatus.Joined });
+        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "陳工程師", Department = "研發部", RoleTitle = "硬體工程師", Responsibility = "評估技術可行性", ParticipantRole = ParticipantRole.Responder, JoinStatus = ParticipantJoinStatus.Joined });
+        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "林品保", Department = "品保部", RoleTitle = "品保工程師", Responsibility = "品質規格確認", ParticipantRole = ParticipantRole.Responder, JoinStatus = ParticipantJoinStatus.Joined });
+        sampleCase.Participants.Add(new CaseParticipant { Id = Guid.NewGuid(), CaseId = sampleCase.Id, Name = "張經理", Department = "生管部", RoleTitle = "生管經理", Responsibility = "時程影響評估", ParticipantRole = ParticipantRole.FYI, JoinStatus = ParticipantJoinStatus.Invited });
 
         // 議題（從範本）
         foreach (var topic in cofVersion.Topics)
