@@ -436,7 +436,9 @@ public static class CaseModule
 
         group.MapPost("/{caseId:guid}/release", async (Guid caseId, ReleaseCaseRequest request, ConsensusFlowDbContext db, IWorkflowEventBus eventBus, CancellationToken cancellationToken) =>
         {
-            var entity = await db.Cases.Include(x => x.DiscussionGroup).FirstOrDefaultAsync(x => x.Id == caseId, cancellationToken);
+            // 只載入 entity 本身，不 Include DiscussionGroup
+            // 避免 EF Core 9 一對一 required 關係 fixup 觸發 DbUpdateConcurrencyException
+            var entity = await db.Cases.FirstOrDefaultAsync(x => x.Id == caseId, cancellationToken);
             if (entity is null)
             {
                 return Results.NotFound();
@@ -449,7 +451,9 @@ public static class CaseModule
 
             entity.Status = CaseStatus.Released;
             entity.ReleasedAtUtc = DateTimeOffset.UtcNow;
-            entity.DiscussionGroup = new DiscussionGroup
+
+            // 直接 Add 到 DbSet，不透過 navigation property 賦值，避免 EF fixup 問題
+            db.DiscussionGroups.Add(new DiscussionGroup
             {
                 Id = Guid.NewGuid(),
                 CaseId = entity.Id,
@@ -457,7 +461,7 @@ public static class CaseModule
                 Name = $"#pending-{entity.CaseNumber.ToLowerInvariant()}",
                 Status = DiscussionGroupStatus.PendingProvisioning,
                 CreatedAtUtc = DateTimeOffset.UtcNow
-            };
+            });
 
             db.AddCaseAudit(entity.Id, "case.released", AuditActorType.User, request.RequestedBy, $"發起案件 {entity.CaseNumber} 並排入建群流程");
             await db.SaveChangesAsync(cancellationToken);
