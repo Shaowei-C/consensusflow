@@ -36,7 +36,7 @@
       <div class="topic-item">
         <div class="topic-header">
           <div>
-            <div class="topic-name">@t.Name @(t.IsRequired ? "<span style='color:var(--danger)'>★</span>" : "")</div>
+            <div class="topic-name">@t.Name @Html.Raw(t.IsRequired ? "<span style='color:var(--danger)'>★</span>" : "")</div>
             <div class="topic-meta">@t.Description</div>
             @if (!string.IsNullOrEmpty(t.OwnerDepartmentHint))
             {
