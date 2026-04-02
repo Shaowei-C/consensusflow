@@ -62,7 +62,16 @@ public sealed class CreateCaseFormModel
     public string Priority { get; set; } = "Normal";
     /// <summary>範本自訂欄位值，key = TemplateField.Key</summary>
     public Dictionary<string, string> FieldValues { get; set; } = new();
+    public List<CreateCaseTopicOwnerInput> TopicOwners { get; set; } = [];
     public List<CreateCaseParticipantInput> Participants { get; set; } = [];
+}
+
+public sealed class CreateCaseTopicOwnerInput
+{
+    public string TopicCode { get; set; } = string.Empty;
+    public string EmployeeId { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Department { get; set; } = string.Empty;
 }
 
 public sealed class CreateCaseParticipantInput

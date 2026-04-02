@@ -1,0 +1,19 @@
+[
+  {
+    "Name": "新增設定檔",
+    "Projects": [
+      {
+        "Path": "src\\ConsensusFlow.Api\\ConsensusFlow.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\ConsensusFlow.MockWriteBackApi\\ConsensusFlow.MockWriteBackApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\ConsensusFlow.Portal\\ConsensusFlow.Portal.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

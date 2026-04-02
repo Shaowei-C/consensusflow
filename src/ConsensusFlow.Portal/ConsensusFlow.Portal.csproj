@@ -4,4 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CoreUtil" Version="1.0.2" />
+    <PackageReference Include="CoreModel" Version="1.0.0" />
+  </ItemGroup>
 </Project>

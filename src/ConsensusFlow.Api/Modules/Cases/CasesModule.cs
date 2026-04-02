@@ -142,6 +142,17 @@ public sealed class CaseTopic
     public string? ConfirmedBy { get; set; }
     public DateTimeOffset? ConfirmedAtUtc { get; set; }
     public ConsensusCase? ConsensusCase { get; set; }
+    public ICollection<CaseTopicOwner> Owners { get; set; } = new List<CaseTopicOwner>();
+}
+
+public sealed class CaseTopicOwner
+{
+    public Guid Id { get; set; }
+    public Guid TopicId { get; set; }
+    public string EmployeeId { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Department { get; set; } = string.Empty;
+    public CaseTopic? Topic { get; set; }
 }
 
 public sealed class DiscussionGroup
@@ -175,7 +186,8 @@ public sealed class GroupMessage
 }
 
 public sealed record CaseParticipantInput(string Name, string Department, string RoleTitle, string Responsibility, ParticipantRole ParticipantRole, ParticipantJoinStatus JoinStatus);
-public sealed record CreateCaseRequest(Guid TemplateVersionId, string PartNumber, string RequestingDepartment, string Background, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, IReadOnlyCollection<CaseParticipantInput>? Participants, Dictionary<string, string>? AdditionalFieldValues);
+public sealed record CaseTopicOwnerInput(string EmployeeId, string Name, string Department);
+public sealed record CreateCaseRequest(Guid TemplateVersionId, string PartNumber, string RequestingDepartment, string Background, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, IReadOnlyCollection<CaseParticipantInput>? Participants, Dictionary<string, string>? AdditionalFieldValues, Dictionary<string, IReadOnlyCollection<CaseTopicOwnerInput>>? TopicOwners);
 public sealed record UpdateCaseDraftRequest(string PartNumber, string RequestingDepartment, string Background, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, Dictionary<string, string>? AdditionalFieldValues);
 public sealed record AssignParticipantsRequest(string UpdatedBy, IReadOnlyCollection<CaseParticipantInput> Participants);
 public sealed record ReleaseCaseRequest(string RequestedBy);
@@ -184,7 +196,8 @@ public sealed record ConfirmTopicRequest(string ConfirmedBy, string Summary, Top
 public sealed record MockMessageIngestionRequest(string SenderName, string? SenderDepartment, string Content, string? ExternalMessageId, DateTimeOffset? SentAtUtc, string? TopicCode);
 public sealed record CaseFieldValueContract(string Key, string Label, string Value, int SortOrder);
 public sealed record CaseParticipantContract(Guid Id, string Name, string Department, string RoleTitle, string Responsibility, ParticipantRole ParticipantRole, ParticipantJoinStatus JoinStatus);
-public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, CaseTopicStatus Status, string? LastSummary, decimal? LastConfidence, TopicConfirmationSource? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc);
+public sealed record CaseTopicOwnerContract(string EmployeeId, string Name, string Department);
+public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, CaseTopicStatus Status, string? LastSummary, decimal? LastConfidence, TopicConfirmationSource? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc, IReadOnlyCollection<CaseTopicOwnerContract> Owners);
 public sealed record DiscussionGroupContract(Guid Id, string Provider, string Name, string? ExternalGroupId, DiscussionGroupStatus Status, DateTimeOffset CreatedAtUtc, DateTimeOffset? ActivatedAtUtc, DateTimeOffset? DissolvedAtUtc);
 public sealed record GroupMessageContract(Guid Id, string ExternalMessageId, string SenderName, string? SenderDepartment, string Content, string? TopicCode, MessageType MessageType, bool IsAiGenerated, DateTimeOffset SentAtUtc);
 public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Title, string PartNumber, string RequestingDepartment, CaseStatus Status, CasePriority Priority, DateOnly DueDate, int TopicCount, int ConfirmedTopicCount, string? DiscussionGroupName, bool ReadyToClose);
@@ -333,9 +346,10 @@ public static class CaseModule
                 });
             }
 
+            var topicOwnersByCode = request.TopicOwners ?? new Dictionary<string, IReadOnlyCollection<CaseTopicOwnerInput>>();
             foreach (var topic in templateVersion.Topics.OrderBy(x => x.SortOrder))
             {
-                caseEntity.Topics.Add(new CaseTopic
+                var caseTopic = new CaseTopic
                 {
                     Id = Guid.NewGuid(),
                     CaseId = caseEntity.Id,
@@ -347,7 +361,13 @@ public static class CaseModule
                     IsRequired = topic.IsRequired,
                     SortOrder = topic.SortOrder,
                     Status = CaseTopicStatus.NotStarted
-                });
+                };
+                if (topicOwnersByCode.TryGetValue(topic.Code, out var owners))
+                {
+                    foreach (var o in owners)
+                        caseTopic.Owners.Add(new CaseTopicOwner { Id = Guid.NewGuid(), TopicId = caseTopic.Id, EmployeeId = o.EmployeeId, Name = o.Name, Department = o.Department });
+                }
+                caseEntity.Topics.Add(caseTopic);
             }
 
             foreach (var participant in request.Participants ?? Array.Empty<CaseParticipantInput>())
@@ -613,6 +633,7 @@ public static class CaseModule
             .Include(x => x.FieldValues.OrderBy(v => v.SortOrder))
             .Include(x => x.Participants)
             .Include(x => x.Topics.OrderBy(t => t.SortOrder))
+                .ThenInclude(t => t.Owners)
             .Include(x => x.DiscussionGroup)
             .Include(x => x.AiEvaluations.OrderByDescending(e => e.ExecutedAtUtc))
             .Include(x => x.WriteBackRecords)
@@ -660,7 +681,7 @@ public static class CaseModule
             entity.ArchivedAtUtc,
             entity.FieldValues.OrderBy(x => x.SortOrder).Select(x => new CaseFieldValueContract(x.FieldKey, x.FieldLabel, x.Value, x.SortOrder)).ToList(),
             entity.Participants.OrderBy(x => x.Name).Select(x => new CaseParticipantContract(x.Id, x.Name, x.Department, x.RoleTitle, x.Responsibility, x.ParticipantRole, x.JoinStatus)).ToList(),
-            entity.Topics.OrderBy(x => x.SortOrder).Select(x => new CaseTopicContract(x.Id, x.Code, x.Name, x.Description, x.OwnerDepartmentHint, x.IsRequired, x.SortOrder, x.Status, x.LastSummary, x.LastConfidence, x.ConfirmationSource, x.ConfirmedBy, x.ConfirmedAtUtc)).ToList(),
+            entity.Topics.OrderBy(x => x.SortOrder).Select(x => new CaseTopicContract(x.Id, x.Code, x.Name, x.Description, x.OwnerDepartmentHint, x.IsRequired, x.SortOrder, x.Status, x.LastSummary, x.LastConfidence, x.ConfirmationSource, x.ConfirmedBy, x.ConfirmedAtUtc, x.Owners.Select(o => new CaseTopicOwnerContract(o.EmployeeId, o.Name, o.Department)).ToList())).ToList(),
             entity.DiscussionGroup is null ? null : new DiscussionGroupContract(entity.DiscussionGroup.Id, entity.DiscussionGroup.Provider, entity.DiscussionGroup.Name, entity.DiscussionGroup.ExternalGroupId, entity.DiscussionGroup.Status, entity.DiscussionGroup.CreatedAtUtc, entity.DiscussionGroup.ActivatedAtUtc, entity.DiscussionGroup.DissolvedAtUtc),
             latestSummary,
             entity.Status == CaseStatus.ReadyToClose,

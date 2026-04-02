@@ -14,6 +14,17 @@
                     .ToList()
             )
     );
+    var templateTopicsJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Templates
+            .Where(t => t.CurrentVersion is not null)
+            .ToDictionary(
+                t => t.CurrentVersion!.Id.ToString(),
+                t => t.CurrentVersion!.Topics
+                    .OrderBy(tp => tp.SortOrder)
+                    .Select(tp => new { code = tp.Code, name = tp.Name, isRequired = tp.IsRequired })
+                    .ToList()
+            )
+    );
 }
 
 <header class="topbar">
@@ -120,29 +131,32 @@
           </div>
         </div>
 
-        <!-- Step 4 參與者 -->
+        <!-- Step 4 議題負責人（選範本後顯示） -->
+        <div id="step4-topics" class="card mb-16" style="display:none">
+          <div class="card-header"><div class="card-title">Step 4 — 議題負責人</div></div>
+          <div class="card-body" id="topic-owners-container"></div>
+        </div>
+
+        <!-- Step 5 知會人 -->
         <div class="card mb-16">
           <div class="card-header">
-            <div class="card-title">Step 4 — 參與者</div>
+            <div class="card-title">Step 5 — 知會人</div>
           </div>
           <div class="card-body" style="padding-bottom:10px">
-            <!-- 搜尋框 -->
             <div style="display:flex;gap:6px;margin-bottom:8px;position:relative">
               <input id="emp-search-input" type="text" class="form-control" placeholder="輸入工號或姓名搜尋員工…"
                 style="flex:1;height:32px;padding:2px 8px;font-size:13px" autocomplete="off">
               <button type="button" class="btn btn-secondary btn-sm" onclick="empSearch()" style="white-space:nowrap">搜尋</button>
               <div id="emp-dropdown" style="display:none;position:absolute;top:36px;left:0;right:60px;z-index:100;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.08)"></div>
             </div>
-            <!-- 已加入列表 header -->
             <div id="participants-header" style="display:none;padding:0 4px 4px;font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center">
               <span style="flex:0 0 80px">工號</span>
               <span style="flex:1.2">姓名</span>
               <span style="flex:1">部門</span>
-              <span style="flex:0 0 110px">角色</span>
               <span style="width:28px"></span>
             </div>
             <div id="participants-container"></div>
-            <p id="participants-empty" class="text-muted text-sm" style="margin:0">尚未加入參與者（可選）</p>
+            <p id="participants-empty" class="text-muted text-sm" style="margin:0">尚未加入知會人（可選）</p>
           </div>
         </div>
 
@@ -166,55 +180,137 @@
 <script>
 (function () {
   var templateFields = @Html.Raw(templateFieldsJson);
+  var templateTopics = @Html.Raw(templateTopicsJson);
   var sel = document.getElementById('templateVersionId');
   var step2 = document.getElementById('step2');
   var cfCard = document.getElementById('custom-fields-card');
   var cfContainer = document.getElementById('custom-fields-container');
+  var step4Topics = document.getElementById('step4-topics');
+  var toContainer = document.getElementById('topic-owners-container');
   var pContainer = document.getElementById('participants-container');
   var pHeader = document.getElementById('participants-header');
   var pEmpty = document.getElementById('participants-empty');
   var pCounter = 0;
+  var toCounter = 0;
   var cmpInput = 'height:28px;padding:2px 7px;font-size:13px';
-  var roleOptions = [
-    ['Responder', '回復人員'],
-    ['FYI', '知會者']
-  ];
-
-  // ── 員工搜尋 ──
-  var empSearchInput = document.getElementById('emp-search-input');
-  var empDropdown = document.getElementById('emp-dropdown');
 
   function escHtml(s) {
     return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+
+  // ── 共用員工搜尋 API ──
+  function fetchEmployees(q, onResult) {
+    fetch('/cases/employees/search?q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(onResult)
+      .catch(function () { onResult(null); });
+  }
+
+  function renderDropdownItems(data, dropdown) {
+    if (!Array.isArray(data) || data.length === 0) {
+      dropdown.innerHTML = '<div style="padding:6px 12px;font-size:13px;color:var(--text-muted)">查無結果</div>';
+      return;
+    }
+    dropdown.innerHTML = data.map(function (e) {
+      var empId = escHtml(e.empNo || '');
+      var name  = escHtml(e.cName || '');
+      var dept  = escHtml(e.deptName || '');
+      return '<div class="emp-item" data-empid="' + empId + '" data-name="' + name + '" data-dept="' + dept + '"' +
+        ' style="padding:5px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)">' +
+        '<span style="font-weight:600">' + empId + '</span> <span>' + name + '</span>' +
+        ' <span style="color:var(--text-muted);font-size:11px">' + dept + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  // ── Step 4 議題負責人 ──
+  function renderTopicOwners(versionId) {
+    var topics = templateTopics[versionId] || [];
+    if (topics.length === 0) { step4Topics.style.display = 'none'; return; }
+    step4Topics.style.display = '';
+    toContainer.innerHTML = '';
+
+    topics.forEach(function (t) {
+      var block = document.createElement('div');
+      block.style.cssText = 'margin-bottom:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm)';
+
+      block.innerHTML =
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">' +
+          '<span style="font-size:13px;font-weight:600">' + escHtml(t.name) + '</span>' +
+          (t.isRequired ? '<span class="badge badge-danger" style="font-size:10px;padding:1px 5px">必要</span>' : '') +
+        '</div>' +
+        '<div class="to-search-area" style="display:flex;gap:6px;margin-bottom:4px;position:relative">' +
+          '<input type="text" class="form-control to-input" placeholder="輸入工號或姓名…"' +
+            ' style="flex:1;height:28px;padding:2px 8px;font-size:13px" autocomplete="off">' +
+          '<button type="button" class="btn btn-secondary btn-sm to-btn" style="white-space:nowrap">搜尋</button>' +
+          '<div class="to-dropdown" style="display:none;position:absolute;top:32px;left:0;right:60px;z-index:200;' +
+            'background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);' +
+            'max-height:180px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.08)"></div>' +
+        '</div>' +
+        '<div class="to-list"></div>';
+
+      toContainer.appendChild(block);
+
+      var inp = block.querySelector('.to-input');
+      var btn = block.querySelector('.to-btn');
+      var dd  = block.querySelector('.to-dropdown');
+      var lst = block.querySelector('.to-list');
+
+      function doSearch() {
+        var q = inp.value.trim();
+        if (!q) return;
+        dd.innerHTML = '<div style="padding:6px 12px;font-size:13px;color:var(--text-muted)">搜尋中…</div>';
+        dd.style.display = 'block';
+        fetchEmployees(q, function (data) {
+          if (!data) { dd.innerHTML = '<div style="padding:6px 12px;font-size:13px;color:#c00">查詢失敗</div>'; return; }
+          renderDropdownItems(data, dd);
+        });
+      }
+
+      btn.addEventListener('click', doSearch);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+      dd.addEventListener('click', function (e) {
+        var item = e.target.closest('.emp-item');
+        if (!item) return;
+        dd.style.display = 'none';
+        inp.value = '';
+        addTopicOwnerRow(t.code, item.dataset.empid, item.dataset.name, item.dataset.dept, lst);
+      });
+      document.addEventListener('click', function (e) {
+        if (!dd.contains(e.target) && e.target !== inp) dd.style.display = 'none';
+      });
+    });
+  }
+
+  function addTopicOwnerRow(topicCode, empId, name, dept, lst) {
+    var idx = toCounter++;
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:2px 4px;margin-bottom:2px';
+    row.innerHTML =
+      '<input type="hidden" name="TopicOwners[' + idx + '].TopicCode" value="' + escHtml(topicCode) + '">' +
+      '<input type="hidden" name="TopicOwners[' + idx + '].EmployeeId" value="' + escHtml(empId) + '">' +
+      '<input type="hidden" name="TopicOwners[' + idx + '].Name" value="' + escHtml(name) + '">' +
+      '<input type="hidden" name="TopicOwners[' + idx + '].Department" value="' + escHtml(dept) + '">' +
+      '<span style="flex:0 0 72px;font-size:12px;color:var(--text-muted)">' + escHtml(empId) + '</span>' +
+      '<span style="flex:1.2;font-size:13px">' + escHtml(name) + '</span>' +
+      '<span style="flex:1;font-size:12px;color:var(--text-muted)">' + escHtml(dept) + '</span>' +
+      '<button type="button" onclick="this.closest(\'div\').remove()" style="width:22px;height:22px;padding:0;font-size:11px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>';
+    lst.appendChild(row);
+  }
+
+  // ── Step 5 知會人 ──
+  var empSearchInput = document.getElementById('emp-search-input');
+  var empDropdown = document.getElementById('emp-dropdown');
 
   window.empSearch = function () {
     var q = empSearchInput.value.trim();
     if (!q) return;
     empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:var(--text-muted)">搜尋中…</div>';
     empDropdown.style.display = 'block';
-    fetch('/cases/employees/search?q=' + encodeURIComponent(q))
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (!Array.isArray(data) || data.length === 0) {
-          empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:var(--text-muted)">查無結果</div>';
-          return;
-        }
-        empDropdown.innerHTML = data.map(function (e) {
-          var empId = escHtml(e.empNo || '');
-          var name  = escHtml(e.cName || '');
-          var dept  = escHtml(e.deptName || '');
-          return '<div class="emp-item" data-empid="' + empId + '" data-name="' + name + '" data-dept="' + dept + '"' +
-            ' style="padding:6px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)">' +
-            '<span style="font-weight:600">' + empId + '</span>' +
-            ' <span>' + name + '</span>' +
-            ' <span style="color:var(--text-muted);font-size:11px">' + dept + '</span>' +
-            '</div>';
-        }).join('');
-      })
-      .catch(function () {
-        empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:#c00">查詢失敗</div>';
-      });
+    fetchEmployees(q, function (data) {
+      if (!data) { empDropdown.innerHTML = '<div style="padding:8px 12px;font-size:13px;color:#c00">查詢失敗</div>'; return; }
+      renderDropdownItems(data, empDropdown);
+    });
   };
 
   empDropdown.addEventListener('click', function (e) {
@@ -222,20 +318,14 @@
     if (!item) return;
     empDropdown.style.display = 'none';
     empSearchInput.value = '';
-    addParticipantRow({
-      employeeId: item.dataset.empid,
-      name: item.dataset.name,
-      department: item.dataset.dept
-    });
+    addParticipantRow({ employeeId: item.dataset.empid, name: item.dataset.name, department: item.dataset.dept });
   });
 
-  // 點外部收起
   document.addEventListener('click', function (e) {
     if (!empDropdown.contains(e.target) && e.target !== empSearchInput)
       empDropdown.style.display = 'none';
   });
 
-  // Enter 觸發搜尋
   empSearchInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); empSearch(); }
   });
@@ -249,10 +339,6 @@
   window.addParticipantRow = function (d) {
     var idx = pCounter++;
     d = d || {};
-    var roleOpts = roleOptions.map(function (r) {
-      return '<option value="' + r[0] + '"' + ((d.participantRole || 'Stakeholder') === r[0] ? ' selected' : '') + '>' + r[1] + '</option>';
-    }).join('');
-
     var div = document.createElement('div');
     div.className = 'p-row';
     div.style.cssText = 'padding:3px 6px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:3px;border:1px solid var(--border)';
@@ -261,13 +347,12 @@
         '<input type="hidden" name="Participants[' + idx + '].EmployeeId" value="' + escHtml(d.employeeId || '') + '">' +
         '<input type="hidden" name="Participants[' + idx + '].Name" value="' + escHtml(d.name || '') + '">' +
         '<input type="hidden" name="Participants[' + idx + '].Department" value="' + escHtml(d.department || '') + '">' +
+        '<input type="hidden" name="Participants[' + idx + '].ParticipantRole" value="FYI">' +
         '<span style="flex:0 0 80px;font-size:13px;color:var(--text-muted)">' + escHtml(d.employeeId || '') + '</span>' +
         '<span class="readonly-field" style="flex:1.2;min-width:0">' + escHtml(d.name || '') + '</span>' +
         '<span class="readonly-field" style="flex:1;min-width:0">' + escHtml(d.department || '') + '</span>' +
-        '<select class="form-control" name="Participants[' + idx + '].ParticipantRole" style="flex:0 0 110px;' + cmpInput + '">' + roleOpts + '</select>' +
         '<button type="button" onclick="removeParticipant(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
       '</div>';
-
     pContainer.appendChild(div);
     syncParticipants();
   };
@@ -328,9 +413,10 @@
 
   function onTemplateChange() {
     var id = sel.value;
-    if (!id) { step2.style.display = 'none'; return; }
+    if (!id) { step2.style.display = 'none'; step4Topics.style.display = 'none'; return; }
     step2.style.display = '';
     renderFields(id);
+    renderTopicOwners(id);
   }
 
   if (sel) {

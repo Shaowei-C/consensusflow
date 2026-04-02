@@ -80,7 +80,14 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
                     responsibility = p.Responsibility.Trim(),
                     participantRole = p.ParticipantRole,
                     joinStatus = "Invited"
-                }).ToList()
+                }).ToList(),
+            topicOwners = (form.TopicOwners ?? [])
+                .Where(o => !string.IsNullOrWhiteSpace(o.TopicCode) && !string.IsNullOrWhiteSpace(o.EmployeeId))
+                .GroupBy(o => o.TopicCode)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(o => new { employeeId = o.EmployeeId, name = o.Name, department = o.Department }).ToList()
+                )
         };
 
         try

@@ -21,6 +21,7 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
     public DbSet<CaseFieldValue> CaseFieldValues => Set<CaseFieldValue>();
     public DbSet<CaseParticipant> CaseParticipants => Set<CaseParticipant>();
     public DbSet<CaseTopic> CaseTopics => Set<CaseTopic>();
+    public DbSet<CaseTopicOwner> CaseTopicOwners => Set<CaseTopicOwner>();
     public DbSet<DiscussionGroup> DiscussionGroups => Set<DiscussionGroup>();
     public DbSet<GroupMessage> GroupMessages => Set<GroupMessage>();
 
@@ -166,6 +167,19 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
             b.Property(x => x.OwnerDepartmentHint).HasMaxLength(128);
             b.Property(x => x.LastSummary).HasMaxLength(4000);
             b.Property(x => x.ConfirmedBy).HasMaxLength(128);
+            b.HasMany(x => x.Owners)
+                .WithOne(x => x.Topic)
+                .HasForeignKey(x => x.TopicId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CaseTopicOwner>(b =>
+        {
+            b.ToTable("case_topic_owners");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.EmployeeId).HasMaxLength(32);
+            b.Property(x => x.Name).HasMaxLength(128);
+            b.Property(x => x.Department).HasMaxLength(128);
         });
 
         modelBuilder.Entity<DiscussionGroup>(b =>

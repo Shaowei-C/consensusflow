@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build:*)",
+      "Bash(curl -s -X POST http://localhost:5050/control/dispatch -H \"Content-Type: application/json\" -d '{\"\"Id\"\":\"\"echotest\"\",\"\"Guid\"\":\"\"test-001\"\",\"\"Sender\"\":\"\"curl\"\",\"\"Action\"\":\"\"echo\"\",\"\"Data\"\":{\"\"message\"\":\"\"Hello OperationService!\"\"}}')",
+      "Bash(curl -s -X POST http://localhost:5050/control/dispatch -H \"Content-Type: application/json\" -d \"{\"\"Id\"\":\"\"echotest\"\",\"\"Guid\"\":\"\"test-001\"\",\"\"Sender\"\":\"\"curl\"\",\"\"Action\"\":\"\"echo\"\",\"\"Data\"\":{\"\"message\"\":\"\"Hello OperationService\"\"}}\")",
+      "Bash(pkill -f \"OperationService.Host\")",
+      "Bash(taskkill //F //PID 36220 //PID 6940)",
+      "Bash(taskkill //F *)",
+      "Bash(netstat -ano)",
+      "Bash(ls *)",
+      "Bash(taskkill //F //PID 5616)",
+      "Bash(grep -n \"WriteLog\\\\|WriteError\\\\|_logger\\\\|LogPath\\\\|ServiceLogPath\\\\|logger\\\\.\" D:/DevVex/OperationService/src/OperationService.Scheduler/*.cs D:/DevVex/OperationService/src/OperationService.Dispatcher/OperationFactoryDispatcher.cs D:/DevVex/OperationService/src/OperationService.PluginRuntime/LegacyExecutionRuntime.cs)",
+      "Bash(curl -s -X POST http://localhost:5050/control/dispatch -H \"Content-Type: application/json\" -d \"{\"\"Id\"\":\"\"echotest\"\",\"\"Guid\"\":\"\"test-004\"\",\"\"Sender\"\":\"\"curl\"\",\"\"Action\"\":\"\"echo\"\",\"\"Data\"\":{\"\"msg\"\":\"\"hello world\"\"}}\")",
+      "Bash(taskkill //F //PID 22768)",
+      "Bash(BASE=D:/DevVex/OperationService/src/OperationService.Host)",
+      "Bash(cp D:/DevVex/OperationService/plugins/EchoTest/bin/Debug/net8.0/EchoTest.dll $BASE/DllPool/)",
+      "Bash(cp D:/DevVex/OperationService/plugins/EchoTest/bin/Debug/net8.0/EchoTest.dll $BASE/bin/Debug/net8.0/DllPool/)",
+      "Bash(cp $BASE/ServicePool/ServerService.ScheduledJob.json $BASE/bin/Debug/net8.0/ServicePool/)",
+      "Bash(ls D:/DevVex/OperationService/ cat D:/DevVex/OperationService/*.sln)",
+      "Bash(dotnet new:*)",
+      "Bash(dotnet sln:*)",
+      "Bash(*)",
+      "Read(//d/Dev/FitiFlow/WorkflowEngine.Application/Common/Interfaces/Services/**)"
+    ],
+    "defaultMode": "bypassPermissions"
+  }
+}

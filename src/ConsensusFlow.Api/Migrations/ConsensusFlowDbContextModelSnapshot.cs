@@ -279,6 +279,37 @@ namespace ConsensusFlow.Api.Migrations
                     b.ToTable("case_topics", (string)null);
                 });
 
+            modelBuilder.Entity("ConsensusFlow.Api.Modules.Cases.CaseTopicOwner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("EmployeeId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TopicId");
+
+                    b.ToTable("case_topic_owners", (string)null);
+                });
+
             modelBuilder.Entity("ConsensusFlow.Api.Modules.Cases.ConsensusCase", b =>
                 {
                     b.Property<Guid>("Id")
@@ -774,6 +805,17 @@ namespace ConsensusFlow.Api.Migrations
                     b.Navigation("ConsensusCase");
                 });
 
+            modelBuilder.Entity("ConsensusFlow.Api.Modules.Cases.CaseTopicOwner", b =>
+                {
+                    b.HasOne("ConsensusFlow.Api.Modules.Cases.CaseTopic", "Topic")
+                        .WithMany("Owners")
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Topic");
+                });
+
             modelBuilder.Entity("ConsensusFlow.Api.Modules.Cases.ConsensusCase", b =>
                 {
                     b.HasOne("ConsensusFlow.Api.Modules.Templates.TemplateVersion", "TemplateVersion")
@@ -865,6 +907,11 @@ namespace ConsensusFlow.Api.Migrations
             modelBuilder.Entity("ConsensusFlow.Api.Modules.AI.AiEvaluation", b =>
                 {
                     b.Navigation("TopicResults");
+                });
+
+            modelBuilder.Entity("ConsensusFlow.Api.Modules.Cases.CaseTopic", b =>
+                {
+                    b.Navigation("Owners");
                 });
 
             modelBuilder.Entity("ConsensusFlow.Api.Modules.Cases.ConsensusCase", b =>

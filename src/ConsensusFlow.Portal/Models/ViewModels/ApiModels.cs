@@ -17,7 +17,8 @@ public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Titl
 
 public sealed record CaseFieldValueContract(string Key, string Label, string Value, int SortOrder);
 public sealed record CaseParticipantContract(Guid Id, string Name, string Department, string RoleTitle, string Responsibility, string ParticipantRole, string JoinStatus);
-public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, string Status, string? LastSummary, decimal? LastConfidence, string? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc);
+public sealed record CaseTopicOwnerContract(string EmployeeId, string Name, string Department);
+public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, string Status, string? LastSummary, decimal? LastConfidence, string? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc, IReadOnlyCollection<CaseTopicOwnerContract> Owners);
 public sealed record DiscussionGroupContract(Guid Id, string Provider, string Name, string? ExternalGroupId, string Status, DateTimeOffset CreatedAtUtc, DateTimeOffset? ActivatedAtUtc, DateTimeOffset? DissolvedAtUtc);
 public sealed record GroupMessageContract(Guid Id, string ExternalMessageId, string SenderName, string? SenderDepartment, string Content, string? TopicCode, string MessageType, bool IsAiGenerated, DateTimeOffset SentAtUtc);
 
