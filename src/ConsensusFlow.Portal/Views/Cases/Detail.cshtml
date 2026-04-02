@@ -15,6 +15,13 @@
 <header class="topbar">
   <div class="breadcrumb"><a href="/cases">案件列表</a> <span>›</span> @c.CaseNumber</div>
   <div class="topbar-actions">
+    @if (c.Status == "Draft")
+    {
+      <form method="post" action="/cases/@c.Id/release" style="display:inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-primary btn-sm">發起</button>
+      </form>
+    }
     <a href="/cases/@c.Id/ai-check" class="btn btn-secondary btn-sm">🤖 AI 檢核</a>
     <a href="/cases/@c.Id/final-output" class="btn btn-secondary btn-sm">輸出 / 結案</a>
     @if (c.Status is not ("Closed" or "Archived" or "Voided"))

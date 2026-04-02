@@ -436,7 +436,7 @@ public static class CaseModule
 
         group.MapPost("/{caseId:guid}/release", async (Guid caseId, ReleaseCaseRequest request, ConsensusFlowDbContext db, IWorkflowEventBus eventBus, CancellationToken cancellationToken) =>
         {
-            var entity = await db.Cases.Include(x => x.Participants).Include(x => x.Topics).Include(x => x.DiscussionGroup).FirstOrDefaultAsync(x => x.Id == caseId, cancellationToken);
+            var entity = await db.Cases.Include(x => x.DiscussionGroup).FirstOrDefaultAsync(x => x.Id == caseId, cancellationToken);
             if (entity is null)
             {
                 return Results.NotFound();

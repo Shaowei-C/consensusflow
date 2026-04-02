@@ -188,6 +188,19 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
         return View(vm);
     }
 
+    // POST /cases/{id}/release（手動發起）
+    [HttpPost("{id:guid}/release")]
+    public async Task<IActionResult> Release(Guid id)
+    {
+        try
+        {
+            await Api.PostAsJsonAsync($"/api/cases/{id}/release",
+                new { requestedBy = Basis.UserDesc ?? "Portal" }, JsonOpts);
+        }
+        catch { }
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
     // POST /cases/{id}/void
     [HttpPost("{id:guid}/void")]
     public async Task<IActionResult> Void(Guid id, string reason = "")
