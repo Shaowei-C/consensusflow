@@ -136,29 +136,8 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                 }).ToList()
             };
 
-            HttpResponseMessage versionResp;
-            if (form.SaveMode == "NewVersion")
-            {
-                versionResp = await Api.PostAsJsonAsync($"/api/templates/{id}/versions", versionPayload, JsonOpts);
-            }
-            else
-            {
-                // EditInPlace：需要 currentVersionId，從 API 重新取得
-                TemplateSummaryContract? current = null;
-                try { current = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
-                catch { }
-
-                var versionId = current?.CurrentVersion?.Id;
-                if (versionId is null)
-                {
-                    // 沒有版本時改用新增版本
-                    versionResp = await Api.PostAsJsonAsync($"/api/templates/{id}/versions", versionPayload, JsonOpts);
-                }
-                else
-                {
-                    versionResp = await Api.PutAsJsonAsync($"/api/templates/{id}/versions/{versionId}", versionPayload, JsonOpts);
-                }
-            }
+            // 永遠進版，保留歷史
+            var versionResp = await Api.PostAsJsonAsync($"/api/templates/{id}/versions", versionPayload, JsonOpts);
 
             if (!versionResp.IsSuccessStatusCode)
             {

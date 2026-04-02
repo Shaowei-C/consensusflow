@@ -176,62 +176,6 @@ public static class TemplateModule
             return Results.NoContent();
         });
 
-        // PUT /api/templates/{templateId}/versions/{versionId} — 原地替換版本內容
-        group.MapPut("/{templateId:guid}/versions/{versionId:guid}", async (Guid templateId, Guid versionId, CreateTemplateVersionRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
-        {
-            var version = await db.TemplateVersions
-                .FirstOrDefaultAsync(x => x.Id == versionId && x.FormTemplateId == templateId, cancellationToken);
-            if (version is null)
-            {
-                return Results.NotFound();
-            }
-
-            // 用 ExecuteDeleteAsync 直接打 SQL，繞過 change tracker 避免 concurrency 衝突
-            await db.TemplateFields.Where(f => f.TemplateVersionId == versionId).ExecuteDeleteAsync(cancellationToken);
-            await db.TemplateTopics.Where(t => t.TemplateVersionId == versionId).ExecuteDeleteAsync(cancellationToken);
-
-            version.Notes = request.Notes.Trim();
-
-            int fieldOrder = 0;
-            foreach (var f in request.Fields.OrderBy(x => x.SortOrder))
-            {
-                fieldOrder++;
-                db.TemplateFields.Add(new TemplateField
-                {
-                    Id = Guid.NewGuid(),
-                    TemplateVersionId = versionId,
-                    Key = f.Key.Trim(),
-                    Label = f.Label.Trim(),
-                    FieldType = f.FieldType,
-                    IsRequired = f.IsRequired,
-                    SortOrder = f.SortOrder > 0 ? f.SortOrder : fieldOrder,
-                    OptionsJson = f.Options is null ? null : System.Text.Json.JsonSerializer.Serialize(f.Options)
-                });
-            }
-
-            int topicOrder = 0;
-            foreach (var t in request.Topics.OrderBy(x => x.SortOrder))
-            {
-                topicOrder++;
-                db.TemplateTopics.Add(new TemplateTopic
-                {
-                    Id = Guid.NewGuid(),
-                    TemplateVersionId = versionId,
-                    Code = t.Code.Trim(),
-                    Name = t.Name.Trim(),
-                    Description = t.Description.Trim(),
-                    OwnerDepartmentHint = t.OwnerDepartmentHint.Trim(),
-                    IsRequired = t.IsRequired,
-                    SortOrder = t.SortOrder > 0 ? t.SortOrder : topicOrder
-                });
-            }
-
-            db.AddCaseAudit(null, "template.version.updated", AuditActorType.System, "system", $"原地更新範本版本 v{version.VersionNumber}");
-            await db.SaveChangesAsync(cancellationToken);
-
-            return Results.NoContent();
-        });
-
         // DELETE /api/templates/{templateId} — 軟刪除（IsActive = false）
         group.MapDelete("/{templateId:guid}", async (Guid templateId, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
         {

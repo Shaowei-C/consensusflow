@@ -73,28 +73,20 @@
       </div>
     </div>
 
-    <!-- 儲存方式 -->
+    <input type="hidden" name="SaveMode" value="NewVersion">
+
+    <!-- 版本備註 -->
     <div class="card mb-16">
       <div class="card-header">
-        <div class="card-title">儲存方式</div>
+        <div class="card-title">版本備註</div>
       </div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer">
-          <input type="radio" name="SaveMode" value="EditInPlace" checked style="margin-top:3px">
-          <div>
-            <div style="font-weight:600;font-size:13.5px">修改現行版本</div>
-            <div class="text-muted text-sm">直接覆寫目前版本的欄位與議題，不保留歷史</div>
-          </div>
-        </label>
-        <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer">
-          <input type="radio" name="SaveMode" value="NewVersion" style="margin-top:3px">
-          <div>
-            <div style="font-weight:600;font-size:13.5px">進版（新版本）</div>
-            <div class="text-muted text-sm">保留現行版本，新建下一個版本號</div>
-          </div>
-        </label>
-        <div id="notes-group" style="display:none;padding-left:28px">
-          <label class="form-label">版本備註</label>
+      <div class="card-body">
+        <div class="callout callout-info" style="margin-bottom:12px">
+          <span class="callout-icon">ℹ</span>
+          <div class="text-sm">每次儲存都會建立新版本，保留歷史紀錄。現行版本的案件不受影響。</div>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">備註說明</label>
           <input class="form-control" type="text" name="Notes" value="@Model.Form.Notes" placeholder="例：新增財務審查議題">
         </div>
       </div>
@@ -237,13 +229,6 @@
     reindexGroup('topics-container', 'Topics');
     syncEmpty('topics-container', 'topics-empty');
   };
-
-  // 顯示/隱藏版本備註
-  document.querySelectorAll('input[name="SaveMode"]').forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      document.getElementById('notes-group').style.display = this.value === 'NewVersion' ? '' : 'none';
-    });
-  });
 
   // 預填現有資料
   var preloadedFields = @Html.Raw(fieldsJson);
