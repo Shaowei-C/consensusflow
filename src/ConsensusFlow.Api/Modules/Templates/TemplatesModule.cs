@@ -10,7 +10,8 @@ public enum TemplateFieldType
     Text,
     Multiline,
     Date,
-    Select
+    Select,
+    Number
 }
 
 public enum TemplateVersionStatus

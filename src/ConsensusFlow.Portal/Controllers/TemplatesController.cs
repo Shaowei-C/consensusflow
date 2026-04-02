@@ -18,6 +18,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
         "Multiline" => 1,
         "Date" => 2,
         "Select" => 3,
+        "Number" => 4,
         _ => 0
     };
 

@@ -58,9 +58,18 @@
         <div class="card-title">基本欄位</div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="addField()">＋ 加入欄位</button>
       </div>
-      <div class="card-body">
+      <div class="card-body" style="padding-bottom:10px">
+        <div id="fields-header" style="display:none;padding:0 4px 4px;font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center">
+          <span style="min-width:22px"></span>
+          <span style="flex:1">Key</span>
+          <span style="flex:1.3">顯示名稱</span>
+          <span style="flex:0 0 108px">類型</span>
+          <span style="width:44px;text-align:center">必填</span>
+          <span style="width:48px;text-align:center">排序</span>
+          <span style="width:28px"></span>
+        </div>
         <div id="fields-container"></div>
-        <p id="fields-empty" class="text-muted text-sm" style="margin:0">尚未加入欄位</p>
+        <p id="fields-empty" class="text-muted text-sm" style="margin:0">尚未加入欄位，點擊「加入欄位」開始</p>
       </div>
     </div>
 
@@ -70,9 +79,18 @@
         <div class="card-title">討論議題</div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="addTopic()">＋ 加入議題</button>
       </div>
-      <div class="card-body">
+      <div class="card-body" style="padding-bottom:10px">
+        <div id="topics-header" style="display:none;padding:0 4px 4px;font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center">
+          <span style="min-width:22px"></span>
+          <span style="flex:0 0 130px">Code</span>
+          <span style="flex:1">議題名稱</span>
+          <span style="flex:0 0 100px">負責部門</span>
+          <span style="width:44px;text-align:center">必要</span>
+          <span style="width:48px;text-align:center">排序</span>
+          <span style="width:28px"></span>
+        </div>
         <div id="topics-container"></div>
-        <p id="topics-empty" class="text-muted text-sm" style="margin:0">尚未加入議題</p>
+        <p id="topics-empty" class="text-muted text-sm" style="margin:0">尚未加入議題，點擊「加入議題」開始</p>
       </div>
     </div>
 
@@ -124,9 +142,14 @@
     });
   }
 
+  var cmpInput = 'height:28px;padding:2px 7px;font-size:13px';
+  var fieldTypeLabels = ['文字', '多行文字', '日期', '下拉選單', '數字'];
+
   function syncEmpty(containerId, emptyId) {
     var hasRows = document.querySelectorAll('#' + containerId + ' .cf-row').length > 0;
     document.getElementById(emptyId).style.display = hasRows ? 'none' : '';
+    var hdr = document.getElementById(containerId.replace('-container', '-header'));
+    if (hdr) hdr.style.display = hasRows ? 'flex' : 'none';
   }
 
   function addFieldRow(data) {
@@ -135,41 +158,23 @@
     var rowNum = container.querySelectorAll('.cf-row').length + 1;
     var d = data || {};
 
-    var fieldTypeOpts = ['文字', '多行文字', '日期', '下拉選單'].map(function (label, i) {
+    var opts = fieldTypeLabels.map(function (label, i) {
       return '<option value="' + i + '"' + (d.fieldType === i ? ' selected' : '') + '>' + label + '</option>';
     }).join('');
 
     var div = document.createElement('div');
     div.className = 'cf-row';
-    div.style.cssText = 'padding:12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)';
+    div.style.cssText = 'display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:3px;border:1px solid var(--border)';
     div.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-        '<span style="font-size:13px;font-weight:600;color:var(--text-muted)">欄位 <span class="cf-row-num">' + rowNum + '</span></span>' +
-        '<button type="button" class="btn btn-secondary btn-sm" onclick="removeField(this)" style="padding:2px 8px;font-size:12px">移除</button>' +
-      '</div>' +
-      '<div class="form-row" style="gap:10px;margin-bottom:8px">' +
-        '<div style="flex:1">' +
-          '<label class="form-label" style="font-size:12px">Key <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Key" name="Fields[' + idx + '].Key" value="' + esc(d.key) + '" placeholder="例：partNumber">' +
-        '</div>' +
-        '<div style="flex:1">' +
-          '<label class="form-label" style="font-size:12px">顯示名稱 <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Label" name="Fields[' + idx + '].Label" value="' + esc(d.label) + '" placeholder="例：料號">' +
-        '</div>' +
-        '<div style="flex:0 0 130px">' +
-          '<label class="form-label" style="font-size:12px">類型</label>' +
-          '<select class="form-control" data-cf="FieldType" name="Fields[' + idx + '].FieldType">' + fieldTypeOpts + '</select>' +
-        '</div>' +
-      '</div>' +
-      '<div style="display:flex;align-items:center;gap:16px">' +
-        '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">' +
-          '<input type="checkbox" data-cf="IsRequired" name="Fields[' + idx + '].IsRequired" value="true"' + (d.isRequired ? ' checked' : '') + '> 必填' +
-        '</label>' +
-        '<div style="display:flex;align-items:center;gap:6px">' +
-          '<label style="font-size:12px;color:var(--text-muted)">排序</label>' +
-          '<input class="form-control" type="number" data-cf="SortOrder" name="Fields[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:70px">' +
-        '</div>' +
-      '</div>';
+      '<span class="cf-row-num" style="font-size:11px;color:var(--text-muted);min-width:22px;text-align:right">' + rowNum + '</span>' +
+      '<input class="form-control" type="text" data-cf="Key" name="Fields[' + idx + '].Key" value="' + esc(d.key) + '" placeholder="Key" style="flex:1;min-width:0;' + cmpInput + '">' +
+      '<input class="form-control" type="text" data-cf="Label" name="Fields[' + idx + '].Label" value="' + esc(d.label) + '" placeholder="顯示名稱" style="flex:1.3;min-width:0;' + cmpInput + '">' +
+      '<select class="form-control" data-cf="FieldType" name="Fields[' + idx + '].FieldType" style="flex:0 0 108px;' + cmpInput + '">' + opts + '</select>' +
+      '<label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;white-space:nowrap;width:44px;justify-content:center">' +
+        '<input type="checkbox" data-cf="IsRequired" name="Fields[' + idx + '].IsRequired" value="true"' + (d.isRequired ? ' checked' : '') + '>' +
+      '</label>' +
+      '<input class="form-control" type="number" data-cf="SortOrder" name="Fields[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:48px;' + cmpInput + '">' +
+      '<button type="button" onclick="removeField(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>';
 
     container.appendChild(div);
     syncEmpty('fields-container', 'fields-empty');
@@ -183,38 +188,21 @@
 
     var div = document.createElement('div');
     div.className = 'cf-row';
-    div.style.cssText = 'padding:12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)';
+    div.style.cssText = 'padding:4px 6px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:3px;border:1px solid var(--border)';
     div.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-        '<span style="font-size:13px;font-weight:600;color:var(--text-muted)">議題 <span class="cf-row-num">' + rowNum + '</span></span>' +
-        '<button type="button" class="btn btn-secondary btn-sm" onclick="removeTopic(this)" style="padding:2px 8px;font-size:12px">移除</button>' +
-      '</div>' +
-      '<div class="form-row" style="gap:10px;margin-bottom:8px">' +
-        '<div style="flex:0 0 160px">' +
-          '<label class="form-label" style="font-size:12px">Code <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Code" name="Topics[' + idx + '].Code" value="' + esc(d.code) + '" placeholder="例：TECH_FEASIBILITY">' +
-        '</div>' +
-        '<div style="flex:1">' +
-          '<label class="form-label" style="font-size:12px">議題名稱 <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Name" name="Topics[' + idx + '].Name" value="' + esc(d.name) + '" placeholder="例：技術可行性">' +
-        '</div>' +
-      '</div>' +
-      '<div class="form-group" style="margin-bottom:8px">' +
-        '<label class="form-label" style="font-size:12px">描述</label>' +
-        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="2" placeholder="議題的討論重點與範圍">' + esc(d.description) + '</textarea>' +
-      '</div>' +
-      '<div style="display:flex;align-items:center;gap:16px">' +
-        '<div style="flex:1">' +
-          '<label class="form-label" style="font-size:12px">負責部門</label>' +
-          '<input class="form-control" type="text" data-cf="OwnerDepartmentHint" name="Topics[' + idx + '].OwnerDepartmentHint" value="' + esc(d.ownerDepartmentHint) + '" placeholder="例：研發部">' +
-        '</div>' +
-        '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap;margin-top:20px">' +
-          '<input type="checkbox" data-cf="IsRequired" name="Topics[' + idx + '].IsRequired" value="true"' + (d.isRequired ? ' checked' : '') + '> 必要' +
+      '<div style="display:flex;align-items:center;gap:6px">' +
+        '<span class="cf-row-num" style="font-size:11px;color:var(--text-muted);min-width:22px;text-align:right">' + rowNum + '</span>' +
+        '<input class="form-control" type="text" data-cf="Code" name="Topics[' + idx + '].Code" value="' + esc(d.code) + '" placeholder="CODE" style="flex:0 0 130px;' + cmpInput + '">' +
+        '<input class="form-control" type="text" data-cf="Name" name="Topics[' + idx + '].Name" value="' + esc(d.name) + '" placeholder="議題名稱" style="flex:1;min-width:0;' + cmpInput + '">' +
+        '<input class="form-control" type="text" data-cf="OwnerDepartmentHint" name="Topics[' + idx + '].OwnerDepartmentHint" value="' + esc(d.ownerDepartmentHint) + '" placeholder="負責部門" style="flex:0 0 100px;' + cmpInput + '">' +
+        '<label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;white-space:nowrap;width:44px;justify-content:center">' +
+          '<input type="checkbox" data-cf="IsRequired" name="Topics[' + idx + '].IsRequired" value="true"' + (d.isRequired ? ' checked' : '') + '>' +
         '</label>' +
-        '<div style="display:flex;align-items:center;gap:6px;margin-top:20px">' +
-          '<label style="font-size:12px;color:var(--text-muted)">排序</label>' +
-          '<input class="form-control" type="number" data-cf="SortOrder" name="Topics[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:70px">' +
-        '</div>' +
+        '<input class="form-control" type="number" data-cf="SortOrder" name="Topics[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:48px;' + cmpInput + '">' +
+        '<button type="button" onclick="removeTopic(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
+      '</div>' +
+      '<div style="padding:3px 0 2px 28px">' +
+        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="1" placeholder="描述（選填）" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4">' + esc(d.description) + '</textarea>' +
       '</div>';
 
     container.appendChild(div);
