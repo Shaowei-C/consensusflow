@@ -16,7 +16,8 @@ public class HomeController(IHttpClientFactory httpClientFactory) : Controller
         try
         {
             vm.Health = await Api.GetFromJsonAsync<HealthResponse>("/api/health");
-            vm.RecentCases = await Api.GetFromJsonAsync<List<CaseSummaryContract>>("/api/cases") ?? [];
+            var allCases = await Api.GetFromJsonAsync<List<CaseSummaryContract>>("/api/cases") ?? [];
+            vm.RecentCases = allCases.Where(c => c.Status != "Voided").ToList();
         }
         catch
         {
