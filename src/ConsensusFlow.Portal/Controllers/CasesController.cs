@@ -59,7 +59,18 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
             priority = form.Priority,
             additionalFieldValues = fv
                 .Where(kv => !knownKeys.Contains(kv.Key))
-                .ToDictionary(kv => kv.Key, kv => kv.Value)
+                .ToDictionary(kv => kv.Key, kv => kv.Value),
+            participants = (form.Participants ?? [])
+                .Where(p => !string.IsNullOrWhiteSpace(p.Name))
+                .Select(p => new
+                {
+                    name = p.Name.Trim(),
+                    department = p.Department.Trim(),
+                    roleTitle = p.RoleTitle.Trim(),
+                    responsibility = p.Responsibility.Trim(),
+                    participantRole = p.ParticipantRole,
+                    joinStatus = "Invited"
+                }).ToList()
         };
 
         try

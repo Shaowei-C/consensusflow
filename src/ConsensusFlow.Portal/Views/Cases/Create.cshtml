@@ -3,7 +3,6 @@
     ViewData["Title"] = "建立案件";
     ViewData["NavActive"] = "CasesCreate";
 
-    // 嵌入範本欄位定義供 JS 使用
     var templateFieldsJson = System.Text.Json.JsonSerializer.Serialize(
         Model.Templates
             .Where(t => t.CurrentVersion is not null)
@@ -47,23 +46,19 @@
 
       <!-- Step 1 -->
       <div class="card mb-16">
-        <div class="card-header">
-          <div class="card-title">Step 1 — 選擇流程範本</div>
-        </div>
+        <div class="card-header"><div class="card-title">Step 1 — 選擇流程範本</div></div>
         <div class="card-body">
-          <div class="form-group" style="margin-bottom:12px">
-            <label class="form-label">範本 <span class="required">*</span></label>
-            <select class="form-control" name="TemplateVersionId" id="templateVersionId" style="max-width:420px">
+          <div style="margin-bottom:10px">
+            <label class="form-label" style="font-size:12px;color:var(--text-muted)">範本 <span class="required">*</span></label>
+            <select class="form-control" name="TemplateVersionId" id="templateVersionId" style="max-width:400px;height:32px;font-size:13px">
               <option value="">請選擇…</option>
               @foreach (var t in Model.Templates.Where(t => t.IsActive && t.CurrentVersion is not null))
               {
                 var isSelected = Model.Form.TemplateVersionId == t.CurrentVersion!.Id;
-                <option value="@t.CurrentVersion!.Id" selected="@(isSelected ? "selected" : null)">@t.Name（v@t.CurrentVersion.VersionNumber）</option>
+                <option value="@t.CurrentVersion!.Id" selected="@(isSelected ? "selected" : null)">@t.Name（v@(t.CurrentVersion!.VersionNumber)）</option>
               }
             </select>
           </div>
-
-          <!-- 選範本後顯示議題預覽 -->
           @foreach (var t in Model.Templates.Where(t => t.IsActive && t.CurrentVersion is not null))
           {
             <div id="preview-@t.CurrentVersion!.Id" style="display:none">
@@ -79,36 +74,35 @@
         </div>
       </div>
 
-      <!-- Step 2（選範本後顯示） -->
+      <!-- Step 2 基本資訊（選範本後顯示） -->
       <div id="step2" style="display:none">
 
-        <!-- 發起資訊 -->
         <div class="card mb-16">
-          <div class="card-header">
-            <div class="card-title">Step 2 — 基本資訊</div>
-          </div>
+          <div class="card-header"><div class="card-title">Step 2 — 基本資訊</div></div>
           <div class="card-body">
-            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-              <div style="flex:1;min-width:140px">
+            <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+              <!-- 唯讀欄位 -->
+              <div style="flex:0 0 160px">
                 <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起人姓名</div>
-                <div style="height:32px;line-height:32px;font-size:13px;padding:0 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted)">@Model.Form.InitiatorName</div>
+                <div class="readonly-field">@Model.Form.InitiatorName</div>
                 <input type="hidden" name="InitiatorName" value="@Model.Form.InitiatorName">
               </div>
-              <div style="flex:0 0 120px">
-                <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起工號</div>
-                <div style="height:32px;line-height:32px;font-size:13px;padding:0 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted)">@Model.Form.InitiatorId</div>
+              <div style="flex:0 0 90px">
+                <div class="form-label" style="font-size:12px;color:var(--text-muted)">工號</div>
+                <div class="readonly-field">@Model.Form.InitiatorId</div>
               </div>
-              <div style="flex:0 0 120px">
+              <div style="flex:0 0 110px">
                 <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起日期</div>
-                <div style="height:32px;line-height:32px;font-size:13px;padding:0 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted)">@DateTime.Today.ToString("yyyy-MM-dd")</div>
+                <div class="readonly-field">@DateTime.Today.ToString("yyyy-MM-dd")</div>
               </div>
+              <!-- 可編輯欄位 -->
               <div style="flex:0 0 150px">
                 <div class="form-label" style="font-size:12px;color:var(--text-muted)">截止日期 <span class="required">*</span></div>
                 <input class="form-control" type="date" name="DueDate" value="@Model.Form.DueDate" style="height:32px;font-size:13px">
               </div>
-              <div style="flex:0 0 110px">
+              <div style="flex:0 0 100px">
                 <div class="form-label" style="font-size:12px;color:var(--text-muted)">優先等級</div>
-                <select class="form-control" name="Priority" style="height:32px;font-size:13px;padding:2px 7px">
+                <select class="form-control" name="Priority" style="height:32px;font-size:13px;padding:2px 6px">
                   <option value="Normal" selected="@(Model.Form.Priority == "Normal" ? "selected" : null)">一般</option>
                   <option value="High" selected="@(Model.Form.Priority == "High" ? "selected" : null)">高優先</option>
                   <option value="Urgent" selected="@(Model.Form.Priority == "Urgent" ? "selected" : null)">緊急</option>
@@ -118,13 +112,31 @@
           </div>
         </div>
 
-        <!-- 範本自訂欄位（動態） -->
+        <!-- Step 3 自訂欄位 -->
         <div id="custom-fields-card" class="card mb-16" style="display:none">
-          <div class="card-header">
-            <div class="card-title">Step 3 — 自訂欄位</div>
-          </div>
+          <div class="card-header"><div class="card-title">Step 3 — 自訂欄位</div></div>
           <div class="card-body">
             <div id="custom-fields-container"></div>
+          </div>
+        </div>
+
+        <!-- Step 4 參與者 -->
+        <div class="card mb-16">
+          <div class="card-header">
+            <div class="card-title">Step 4 — 參與者</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addParticipantRow()">＋ 加入參與者</button>
+          </div>
+          <div class="card-body" style="padding-bottom:10px">
+            <div id="participants-header" style="display:none;padding:0 4px 4px;font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center">
+              <span style="min-width:22px"></span>
+              <span style="flex:1.2">姓名</span>
+              <span style="flex:1">部門</span>
+              <span style="flex:1">職稱</span>
+              <span style="flex:0 0 110px">角色</span>
+              <span style="width:28px"></span>
+            </div>
+            <div id="participants-container"></div>
+            <p id="participants-empty" class="text-muted text-sm" style="margin:0">尚未加入參與者（可選）</p>
           </div>
         </div>
 
@@ -137,6 +149,14 @@
   }
 </div>
 
+<style>
+  .readonly-field {
+    height: 32px; line-height: 32px; font-size: 13px; padding: 0 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+</style>
+
 <script>
 (function () {
   var templateFields = @Html.Raw(templateFieldsJson);
@@ -144,69 +164,99 @@
   var step2 = document.getElementById('step2');
   var cfCard = document.getElementById('custom-fields-card');
   var cfContainer = document.getElementById('custom-fields-container');
+  var pContainer = document.getElementById('participants-container');
+  var pHeader = document.getElementById('participants-header');
+  var pEmpty = document.getElementById('participants-empty');
+  var pCounter = 0;
+  var cmpInput = 'height:28px;padding:2px 7px;font-size:13px';
+  var roleOptions = [
+    ['Stakeholder', '關係人'],
+    ['Coordinator', '協調者'],
+    ['TopicOwner', '議題負責人'],
+    ['Initiator', '發起人'],
+    ['Observer', '觀察者']
+  ];
 
-  function cmpInput(extra) {
-    return 'height:32px;padding:2px 8px;font-size:13px;' + (extra || '');
+  function syncParticipants() {
+    var hasRows = pContainer.querySelectorAll('.p-row').length > 0;
+    pEmpty.style.display = hasRows ? 'none' : '';
+    pHeader.style.display = hasRows ? 'flex' : 'none';
   }
 
+  window.addParticipantRow = function (d) {
+    var idx = pCounter++;
+    d = d || {};
+    var roleOpts = roleOptions.map(function (r) {
+      return '<option value="' + r[0] + '"' + ((d.participantRole || 'Stakeholder') === r[0] ? ' selected' : '') + '>' + r[1] + '</option>';
+    }).join('');
+
+    var div = document.createElement('div');
+    div.className = 'p-row';
+    div.style.cssText = 'padding:3px 6px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:3px;border:1px solid var(--border)';
+    div.innerHTML =
+      '<div style="display:flex;align-items:center;gap:6px">' +
+        '<span style="font-size:11px;color:var(--text-muted);min-width:22px;text-align:right">' + (pContainer.querySelectorAll('.p-row').length + 1) + '</span>' +
+        '<input class="form-control" type="text" name="Participants[' + idx + '].Name" value="' + (d.name || '') + '" placeholder="姓名 *" style="flex:1.2;min-width:0;' + cmpInput + '">' +
+        '<input class="form-control" type="text" name="Participants[' + idx + '].Department" value="' + (d.department || '') + '" placeholder="部門" style="flex:1;min-width:0;' + cmpInput + '">' +
+        '<input class="form-control" type="text" name="Participants[' + idx + '].RoleTitle" value="' + (d.roleTitle || '') + '" placeholder="職稱" style="flex:1;min-width:0;' + cmpInput + '">' +
+        '<select class="form-control" name="Participants[' + idx + '].ParticipantRole" style="flex:0 0 110px;' + cmpInput + '">' + roleOpts + '</select>' +
+        '<button type="button" onclick="removeParticipant(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
+      '</div>';
+
+    pContainer.appendChild(div);
+    syncParticipants();
+  };
+
+  window.removeParticipant = function (btn) {
+    btn.closest('.p-row').remove();
+    syncParticipants();
+  };
+
+  // ── 自訂欄位渲染 ──
+  function cmpInputStyle(extra) { return 'height:32px;padding:2px 8px;font-size:13px;' + (extra || ''); }
+
   function renderFields(versionId) {
-    // 隱藏所有議題預覽，顯示選到的那個
     document.querySelectorAll('[id^="preview-"]').forEach(function (el) { el.style.display = 'none'; });
     var prev = document.getElementById('preview-' + versionId);
     if (prev) prev.style.display = '';
 
-    // 自訂欄位
     cfContainer.innerHTML = '';
     var fields = templateFields[versionId] || [];
     if (fields.length === 0) { cfCard.style.display = 'none'; return; }
-
     cfCard.style.display = '';
     fields.forEach(function (f) {
       var wrap = document.createElement('div');
       wrap.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:8px';
-
       var label = document.createElement('label');
       label.style.cssText = 'flex:0 0 140px;font-size:13px;color:var(--text-secondary)';
       label.textContent = f.label + (f.isRequired ? ' *' : '');
-
       var input;
       if (f.fieldType === 'Select') {
         input = document.createElement('select');
         input.className = 'form-control';
-        input.style.cssText = cmpInput('flex:1;max-width:320px');
-        var blank = document.createElement('option');
-        blank.value = ''; blank.textContent = '請選擇…';
+        input.style.cssText = cmpInputStyle('flex:1;max-width:320px');
+        var blank = document.createElement('option'); blank.value = ''; blank.textContent = '請選擇…';
         input.appendChild(blank);
         (f.options || []).forEach(function (opt) {
-          var o = document.createElement('option'); o.value = opt; o.textContent = opt;
-          input.appendChild(o);
+          var o = document.createElement('option'); o.value = opt; o.textContent = opt; input.appendChild(o);
         });
       } else if (f.fieldType === 'Multiline') {
         input = document.createElement('textarea');
-        input.className = 'form-control';
-        input.rows = 2;
+        input.className = 'form-control'; input.rows = 2;
         input.style.cssText = 'flex:1;max-width:480px;font-size:13px;padding:4px 8px;resize:none';
       } else if (f.fieldType === 'Date') {
-        input = document.createElement('input');
-        input.type = 'date';
-        input.className = 'form-control';
-        input.style.cssText = cmpInput('flex:0 0 160px');
+        input = document.createElement('input'); input.type = 'date';
+        input.className = 'form-control'; input.style.cssText = cmpInputStyle('flex:0 0 160px');
       } else if (f.fieldType === 'Number') {
-        input = document.createElement('input');
-        input.type = 'number';
-        input.className = 'form-control';
-        input.style.cssText = cmpInput('flex:0 0 140px');
+        input = document.createElement('input'); input.type = 'number';
+        input.className = 'form-control'; input.style.cssText = cmpInputStyle('flex:0 0 140px');
       } else {
-        input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'form-control';
-        input.style.cssText = cmpInput('flex:1;max-width:360px');
+        input = document.createElement('input'); input.type = 'text';
+        input.className = 'form-control'; input.style.cssText = cmpInputStyle('flex:1;max-width:360px');
       }
       input.name = 'FieldValues[' + f.key + ']';
       if (f.isRequired) input.required = true;
-
-      wrap.appendChild(label);
-      wrap.appendChild(input);
+      wrap.appendChild(label); wrap.appendChild(input);
       cfContainer.appendChild(wrap);
     });
   }
@@ -220,7 +270,6 @@
 
   if (sel) {
     sel.addEventListener('change', onTemplateChange);
-    // 若已選（validation 失敗 re-render）
     if (sel.value) onTemplateChange();
   }
 })();
