@@ -55,8 +55,8 @@
   word-break: break-word;
 }
 .ai-msg-user .ai-msg-bubble {
-  background: var(--primary);
-  color: #fff;
+  background: #2563eb;
+  color: #fff !important;
   border-bottom-right-radius: 4px;
 }
 .ai-msg-assistant .ai-msg-bubble {
@@ -73,6 +73,22 @@
   var panelOpen = false;
 
   window.toggleAiPanel = function () { panelOpen ? closeAiPanel() : openAiPanel(); };
+
+  // 由編輯頁面呼叫，帶入目前範本資訊作為對話上下文
+  window.initAiContext = function (ctx) {
+    var summary = '已載入目前範本「' + escHtml(ctx.name || '') + '」，包含 ' + (ctx.fields || []).length + ' 個欄位、' + (ctx.topics || []).length + ' 個議題。請告訴我需要哪些調整。';
+    // 對話記錄：加入一組 user+assistant，讓 AI 知道現有定義
+    var contextJson = JSON.stringify({
+      name: ctx.name, description: ctx.description,
+      defaultOutputTarget: ctx.defaultOutputTarget,
+      fields: ctx.fields, topics: ctx.topics
+    }, null, 2);
+    conversation.push({ role: 'user', content: '這是目前的範本定義，請以此為基礎協助我調整：\n```json\n' + contextJson + '\n```' });
+    conversation.push({ role: 'assistant', content: summary });
+    // 更新 UI 歡迎訊息
+    var container = document.getElementById('ai-messages');
+    container.innerHTML = '<div class="ai-msg ai-msg-assistant"><div class="ai-msg-bubble">' + summary + '</div></div>';
+  };
 
   window.openAiPanel = function () {
     panelOpen = true;

@@ -247,6 +247,17 @@
   preloadedFields.forEach(addFieldRow);
   preloadedTopics.forEach(addTopicRow);
 
+  // 帶入目前範本資訊到 AI 對話上下文
+  if (typeof window.initAiContext === 'function') {
+    window.initAiContext({
+      name: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Form.Name)),
+      description: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Form.Description ?? "")),
+      defaultOutputTarget: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Form.DefaultOutputTarget ?? "")),
+      fields: preloadedFields,
+      topics: preloadedTopics
+    });
+  }
+
   // AI 草稿套用
   window.applyAiDraft = function (draft) {
     if (!draft) return;
