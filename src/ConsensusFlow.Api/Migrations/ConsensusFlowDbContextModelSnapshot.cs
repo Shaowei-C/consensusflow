@@ -319,11 +319,6 @@ namespace ConsensusFlow.Api.Migrations
                     b.Property<DateTimeOffset?>("ArchivedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Background")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)");
-
                     b.Property<string>("CaseNumber")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -343,11 +338,6 @@ namespace ConsensusFlow.Api.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
-                    b.Property<string>("PartNumber")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
 
@@ -357,11 +347,6 @@ namespace ConsensusFlow.Api.Migrations
 
                     b.Property<DateTimeOffset?>("ReleasedAtUtc")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("RequestingDepartment")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");

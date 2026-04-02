@@ -55,42 +55,25 @@
         }
       </div>
 
-      <div class="form-row-3">
-        <div><div class="output-key">料號</div><div class="output-val" style="font-weight:600">@c.PartNumber</div></div>
-        <div><div class="output-key">請購部門</div><div class="output-val">@c.RequestingDepartment</div></div>
+      <div class="form-row-3" style="gap:8px 16px">
         <div><div class="output-key">發起人</div><div class="output-val">@c.InitiatorName</div></div>
-        <div><div class="output-key">專案代碼</div><div class="output-val">@(c.ProjectCode ?? "—")</div></div>
         <div><div class="output-key">建立時間</div><div class="output-val">@c.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div></div>
         <div>
           <div class="output-key">討論群組</div>
           <div class="output-val">
             @if (c.DiscussionGroup is not null)
-            {
-              <a href="/integrations">@c.DiscussionGroup.Name</a>
-              <span style="color:var(--success)">✓ @c.DiscussionGroup.Status</span>
-            }
+            { <a href="/integrations">@c.DiscussionGroup.Name</a> }
             else { <span class="text-muted">尚未建立</span> }
           </div>
         </div>
-      </div>
-      <div class="mt-12">
-        <div class="output-key">背景說明</div>
-        <div class="output-val">@c.Background</div>
-      </div>
-      @if (c.FieldValues.Any())
-      {
-        <div class="mt-12" style="border-top:1px solid var(--border);padding-top:12px">
-          <div class="form-row-3">
-            @foreach (var fv in c.FieldValues.OrderBy(f => f.SortOrder))
-            {
-              <div>
-                <div class="output-key">@fv.Label</div>
-                <div class="output-val">@(string.IsNullOrWhiteSpace(fv.Value) ? "—" : fv.Value)</div>
-              </div>
-            }
+        @foreach (var fv in c.FieldValues.OrderBy(f => f.SortOrder))
+        {
+          <div>
+            <div class="output-key">@fv.Label</div>
+            <div class="output-val">@(string.IsNullOrWhiteSpace(fv.Value) ? "—" : fv.Value)</div>
           </div>
-        </div>
-      }
+        }
+      </div>
     </div>
   </div>
 

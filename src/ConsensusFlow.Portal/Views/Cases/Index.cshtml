@@ -26,10 +26,9 @@
           <thead>
             <tr>
               <th>案件編號</th>
-              <th>名稱 / 料號</th>
+              <th>名稱</th>
               <th>狀態</th>
               <th>議題完成</th>
-              <th>發起人</th>
               <th>截止日期</th>
               <th>操作</th>
             </tr>
@@ -40,7 +39,7 @@
               var pct = c.TopicCount > 0 ? (int)((double)c.ConfirmedTopicCount / c.TopicCount * 100) : 0;
               <tr>
                 <td><a href="/cases/@c.Id"><strong>@c.CaseNumber</strong></a></td>
-                <td>@c.Title<br><span class="td-muted">PN @c.PartNumber</span></td>
+                <td>@c.Title</td>
                 <td>@Html.Raw(StatusBadge(c.Status))</td>
                 <td>
                   <div style="display:flex;align-items:center;gap:8px">
@@ -48,7 +47,6 @@
                     <span class="text-sm text-muted">@c.ConfirmedTopicCount/@c.TopicCount</span>
                   </div>
                 </td>
-                <td>@c.RequestingDepartment</td>
                 <td class="td-muted">@c.DueDate.ToString("yyyy-MM-dd")</td>
                 <td>
                   @if (c.ReadyToClose)

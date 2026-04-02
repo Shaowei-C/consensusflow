@@ -77,9 +77,6 @@ public sealed class ConsensusCase
     public string TemplateVersionLabel { get; set; } = string.Empty;
     public string CaseNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
-    public string PartNumber { get; set; } = string.Empty;
-    public string RequestingDepartment { get; set; } = string.Empty;
-    public string Background { get; set; } = string.Empty;
     public DateOnly DueDate { get; set; }
     public string InitiatorName { get; set; } = string.Empty;
     public string? ProjectCode { get; set; }
@@ -187,8 +184,8 @@ public sealed class GroupMessage
 
 public sealed record CaseParticipantInput(string Name, string Department, string RoleTitle, string Responsibility, ParticipantRole ParticipantRole, ParticipantJoinStatus JoinStatus);
 public sealed record CaseTopicOwnerInput(string EmployeeId, string Name, string Department);
-public sealed record CreateCaseRequest(Guid TemplateVersionId, string PartNumber, string RequestingDepartment, string Background, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, IReadOnlyCollection<CaseParticipantInput>? Participants, Dictionary<string, string>? AdditionalFieldValues, Dictionary<string, IReadOnlyCollection<CaseTopicOwnerInput>>? TopicOwners);
-public sealed record UpdateCaseDraftRequest(string PartNumber, string RequestingDepartment, string Background, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, Dictionary<string, string>? AdditionalFieldValues);
+public sealed record CreateCaseRequest(Guid TemplateVersionId, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, IReadOnlyCollection<CaseParticipantInput>? Participants, Dictionary<string, string>? AdditionalFieldValues, Dictionary<string, IReadOnlyCollection<CaseTopicOwnerInput>>? TopicOwners);
+public sealed record UpdateCaseDraftRequest(DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, Dictionary<string, string>? AdditionalFieldValues);
 public sealed record AssignParticipantsRequest(string UpdatedBy, IReadOnlyCollection<CaseParticipantInput> Participants);
 public sealed record ReleaseCaseRequest(string RequestedBy);
 public sealed record VoidCaseRequest(string RequestedBy, string Reason);
@@ -200,8 +197,8 @@ public sealed record CaseTopicOwnerContract(string EmployeeId, string Name, stri
 public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, CaseTopicStatus Status, string? LastSummary, decimal? LastConfidence, TopicConfirmationSource? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc, IReadOnlyCollection<CaseTopicOwnerContract> Owners);
 public sealed record DiscussionGroupContract(Guid Id, string Provider, string Name, string? ExternalGroupId, DiscussionGroupStatus Status, DateTimeOffset CreatedAtUtc, DateTimeOffset? ActivatedAtUtc, DateTimeOffset? DissolvedAtUtc);
 public sealed record GroupMessageContract(Guid Id, string ExternalMessageId, string SenderName, string? SenderDepartment, string Content, string? TopicCode, MessageType MessageType, bool IsAiGenerated, DateTimeOffset SentAtUtc);
-public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Title, string PartNumber, string RequestingDepartment, CaseStatus Status, CasePriority Priority, DateOnly DueDate, int TopicCount, int ConfirmedTopicCount, string? DiscussionGroupName, bool ReadyToClose);
-public sealed record CaseDetailContract(Guid Id, string CaseNumber, string Title, string PartNumber, string RequestingDepartment, string Background, string InitiatorName, string? ProjectCode, string TemplateCode, string TemplateVersionLabel, CaseStatus Status, CasePriority Priority, DateOnly DueDate, DateTimeOffset CreatedAtUtc, DateTimeOffset? ReleasedAtUtc, DateTimeOffset? ClosedAtUtc, DateTimeOffset? ArchivedAtUtc, IReadOnlyCollection<CaseFieldValueContract> FieldValues, IReadOnlyCollection<CaseParticipantContract> Participants, IReadOnlyCollection<CaseTopicContract> Topics, DiscussionGroupContract? DiscussionGroup, string? LatestAiSummary, bool ReadyToClose, bool HasSuccessfulWriteBack);
+public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Title, CaseStatus Status, CasePriority Priority, DateOnly DueDate, int TopicCount, int ConfirmedTopicCount, string? DiscussionGroupName, bool ReadyToClose);
+public sealed record CaseDetailContract(Guid Id, string CaseNumber, string Title, string InitiatorName, string? ProjectCode, string TemplateCode, string TemplateVersionLabel, CaseStatus Status, CasePriority Priority, DateOnly DueDate, DateTimeOffset CreatedAtUtc, DateTimeOffset? ReleasedAtUtc, DateTimeOffset? ClosedAtUtc, DateTimeOffset? ArchivedAtUtc, IReadOnlyCollection<CaseFieldValueContract> FieldValues, IReadOnlyCollection<CaseParticipantContract> Participants, IReadOnlyCollection<CaseTopicContract> Topics, DiscussionGroupContract? DiscussionGroup, string? LatestAiSummary, bool ReadyToClose, bool HasSuccessfulWriteBack);
 
 public static class CaseWorkflow
 {
@@ -314,10 +311,9 @@ public static class CaseModule
                 TemplateCode = templateVersion.FormTemplate?.Code ?? string.Empty,
                 TemplateVersionLabel = $"v{templateVersion.VersionNumber}",
                 CaseNumber = await CaseNumberGenerator.NextAsync(db, cancellationToken),
-                Title = string.IsNullOrWhiteSpace(request.Title) ? $"{templateVersion.FormTemplate?.Name ?? "案件"} — PN {request.PartNumber}" : request.Title.Trim(),
-                PartNumber = request.PartNumber.Trim(),
-                RequestingDepartment = request.RequestingDepartment.Trim(),
-                Background = request.Background.Trim(),
+                Title = string.IsNullOrWhiteSpace(request.Title)
+                    ? templateVersion.FormTemplate?.Name ?? "新案件"
+                    : request.Title.Trim(),
                 DueDate = request.DueDate,
                 InitiatorName = request.InitiatorName.Trim(),
                 ProjectCode = request.ProjectCode?.Trim(),
@@ -396,9 +392,6 @@ public static class CaseModule
                 return Results.BadRequest(new { message = "Only draft cases can be edited." });
             }
 
-            entity.PartNumber = request.PartNumber.Trim();
-            entity.RequestingDepartment = request.RequestingDepartment.Trim();
-            entity.Background = request.Background.Trim();
             entity.DueDate = request.DueDate;
             entity.InitiatorName = request.InitiatorName.Trim();
             entity.ProjectCode = request.ProjectCode?.Trim();
@@ -449,11 +442,6 @@ public static class CaseModule
             if (entity.Status != CaseStatus.Draft)
             {
                 return Results.BadRequest(new { message = "Only draft cases can be released." });
-            }
-
-            if (entity.Participants.Count == 0)
-            {
-                return Results.BadRequest(new { message = "Assign participants before release." });
             }
 
             entity.Status = CaseStatus.Released;
@@ -608,9 +596,6 @@ public static class CaseModule
 
     private static string ResolveFieldValue(string key, CreateCaseRequest request, IReadOnlyDictionary<string, string> additionalFieldValues) => key.ToLowerInvariant() switch
     {
-        "part-number" => request.PartNumber.Trim(),
-        "requesting-department" => request.RequestingDepartment.Trim(),
-        "background" => request.Background.Trim(),
         "due-date" => request.DueDate.ToString("yyyy-MM-dd"),
         "project-code" => request.ProjectCode?.Trim() ?? string.Empty,
         "priority" => request.Priority.ToString(),
@@ -619,9 +604,6 @@ public static class CaseModule
 
     private static string ResolveFieldValue(string key, UpdateCaseDraftRequest request, IReadOnlyDictionary<string, string> additionalFieldValues) => key.ToLowerInvariant() switch
     {
-        "part-number" => request.PartNumber.Trim(),
-        "requesting-department" => request.RequestingDepartment.Trim(),
-        "background" => request.Background.Trim(),
         "due-date" => request.DueDate.ToString("yyyy-MM-dd"),
         "project-code" => request.ProjectCode?.Trim() ?? string.Empty,
         "priority" => request.Priority.ToString(),
@@ -643,8 +625,6 @@ public static class CaseModule
         entity.Id,
         entity.CaseNumber,
         entity.Title,
-        entity.PartNumber,
-        entity.RequestingDepartment,
         entity.Status,
         entity.Priority,
         entity.DueDate,
@@ -665,9 +645,6 @@ public static class CaseModule
             entity.Id,
             entity.CaseNumber,
             entity.Title,
-            entity.PartNumber,
-            entity.RequestingDepartment,
-            entity.Background,
             entity.InitiatorName,
             entity.ProjectCode,
             entity.TemplateCode,

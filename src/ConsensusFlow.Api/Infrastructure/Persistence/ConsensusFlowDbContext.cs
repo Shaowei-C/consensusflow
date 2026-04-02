@@ -98,9 +98,6 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
             b.Property(x => x.Title).HasMaxLength(256);
             b.Property(x => x.TemplateCode).HasMaxLength(64);
             b.Property(x => x.TemplateVersionLabel).HasMaxLength(32);
-            b.Property(x => x.PartNumber).HasMaxLength(128);
-            b.Property(x => x.RequestingDepartment).HasMaxLength(128);
-            b.Property(x => x.Background).HasMaxLength(4000);
             b.Property(x => x.InitiatorName).HasMaxLength(128);
             b.Property(x => x.ProjectCode).HasMaxLength(128);
             b.HasIndex(x => x.CaseNumber).IsUnique();

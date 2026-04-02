@@ -50,25 +50,15 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
     [HttpPost("create")]
     public async Task<IActionResult> Create(CreateCaseFormModel form)
     {
-        // 固定對應到 API 頂層欄位的 key
-        var knownKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "part-number", "requesting-department", "background", "project-code", "due-date", "priority" };
-
         var fv = form.FieldValues ?? new Dictionary<string, string>();
 
         var payload = new
         {
             templateVersionId = form.TemplateVersionId,
-            partNumber = fv.GetValueOrDefault("part-number", ""),
-            requestingDepartment = fv.GetValueOrDefault("requesting-department", ""),
-            background = fv.GetValueOrDefault("background", ""),
             dueDate = form.DueDate,
             initiatorName = form.InitiatorName,
-            projectCode = fv.TryGetValue("project-code", out var pc) ? pc : null,
             priority = form.Priority,
-            additionalFieldValues = fv
-                .Where(kv => !knownKeys.Contains(kv.Key))
-                .ToDictionary(kv => kv.Key, kv => kv.Value),
+            additionalFieldValues = fv,
             participants = (form.Participants ?? [])
                 .Where(p => !string.IsNullOrWhiteSpace(p.Name))
                 .Select(p => new
@@ -97,7 +87,12 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
             {
                 var created = await resp.Content.ReadFromJsonAsync<CaseDetailContract>(JsonOpts);
                 if (created is not null)
+                {
+                    // 建立後自動發起
+                    await Api.PostAsJsonAsync($"/api/cases/{created.Id}/release",
+                        new { requestedBy = form.InitiatorName }, JsonOpts);
                     return RedirectToAction(nameof(Detail), new { id = created.Id });
+                }
             }
 
             var err = await resp.Content.ReadAsStringAsync();

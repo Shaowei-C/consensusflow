@@ -13,7 +13,7 @@ public sealed record TemplateSummaryContract(Guid Id, string Code, string Name, 
 
 // ─── Cases ────────────────────────────────────────────────────
 
-public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Title, string PartNumber, string RequestingDepartment, string Status, string Priority, DateOnly DueDate, int TopicCount, int ConfirmedTopicCount, string? DiscussionGroupName, bool ReadyToClose);
+public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Title, string Status, string Priority, DateOnly DueDate, int TopicCount, int ConfirmedTopicCount, string? DiscussionGroupName, bool ReadyToClose);
 
 public sealed record CaseFieldValueContract(string Key, string Label, string Value, int SortOrder);
 public sealed record CaseParticipantContract(Guid Id, string Name, string Department, string RoleTitle, string Responsibility, string ParticipantRole, string JoinStatus);
@@ -23,8 +23,7 @@ public sealed record DiscussionGroupContract(Guid Id, string Provider, string Na
 public sealed record GroupMessageContract(Guid Id, string ExternalMessageId, string SenderName, string? SenderDepartment, string Content, string? TopicCode, string MessageType, bool IsAiGenerated, DateTimeOffset SentAtUtc);
 
 public sealed record CaseDetailContract(
-    Guid Id, string CaseNumber, string Title, string PartNumber, string RequestingDepartment,
-    string Background, string InitiatorName, string? ProjectCode,
+    Guid Id, string CaseNumber, string Title, string InitiatorName, string? ProjectCode,
     string TemplateCode, string TemplateVersionLabel,
     string Status, string Priority, DateOnly DueDate,
     DateTimeOffset CreatedAtUtc, DateTimeOffset? ReleasedAtUtc, DateTimeOffset? ClosedAtUtc, DateTimeOffset? ArchivedAtUtc,

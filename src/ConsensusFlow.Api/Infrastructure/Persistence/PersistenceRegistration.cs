@@ -24,8 +24,6 @@ public static class PersistenceRegistration
             }
         });
 
-        services.AddScoped<SeedDataInitializer>();
-
         return services;
     }
 
@@ -34,8 +32,5 @@ public static class PersistenceRegistration
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ConsensusFlowDbContext>();
         await db.Database.MigrateAsync();
-
-        var seeder = scope.ServiceProvider.GetRequiredService<SeedDataInitializer>();
-        await seeder.SeedAsync();
     }
 }
