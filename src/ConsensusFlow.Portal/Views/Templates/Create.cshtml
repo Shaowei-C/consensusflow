@@ -1,0 +1,213 @@
+@model CreateTemplateViewModel
+@{
+    ViewData["Title"] = "新增範本";
+    ViewData["NavActive"] = "Templates";
+}
+
+<header class="topbar">
+  <div class="breadcrumb">設定 <span>›</span> <a href="/templates">表單範本管理</a> <span>›</span> 新增範本</div>
+</header>
+
+<div class="content" style="max-width:860px">
+  @if (!ViewData.ModelState.IsValid)
+  {
+    <div class="callout callout-danger mb-16">
+      <span class="callout-icon">✕</span>
+      <div>
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+          <div>@err.ErrorMessage</div>
+        }
+      </div>
+    </div>
+  }
+
+  <form method="post" action="/templates/create">
+    @Html.AntiForgeryToken()
+
+    <!-- 基本資訊 -->
+    <div class="card mb-16">
+      <div class="card-header">
+        <div class="card-title">基本資訊</div>
+      </div>
+      <div class="card-body">
+        <div class="form-row mb-16">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">代碼（Code）<span class="required">*</span></label>
+            <input class="form-control" type="text" name="Code" value="@Model.Form.Code" placeholder="例：COF">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">名稱 <span class="required">*</span></label>
+            <input class="form-control" type="text" name="Name" value="@Model.Form.Name" placeholder="例：COF 請購">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">描述</label>
+          <textarea class="form-control" name="Description" rows="2" placeholder="簡述此範本的用途">@Model.Form.Description</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">預設寫回系統</label>
+          <input class="form-control" type="text" name="DefaultOutputTarget" value="@Model.Form.DefaultOutputTarget" placeholder="例：ERP — 採購申請模組">
+        </div>
+        <div class="form-group">
+          <label class="form-label">版本備註</label>
+          <input class="form-control" type="text" name="Notes" value="@Model.Form.Notes" placeholder="例：初始版本">
+        </div>
+      </div>
+    </div>
+
+    <!-- 基本欄位 -->
+    <div class="card mb-16">
+      <div class="card-header">
+        <div class="card-title">基本欄位</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addField()">＋ 加入欄位</button>
+      </div>
+      <div class="card-body">
+        <div id="fields-container"></div>
+        <p id="fields-empty" class="text-muted text-sm" style="margin:0">尚未加入欄位，點擊「加入欄位」開始</p>
+      </div>
+    </div>
+
+    <!-- 討論議題 -->
+    <div class="card mb-16">
+      <div class="card-header">
+        <div class="card-title">討論議題</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addTopic()">＋ 加入議題</button>
+      </div>
+      <div class="card-body">
+        <div id="topics-container"></div>
+        <p id="topics-empty" class="text-muted text-sm" style="margin:0">尚未加入議題，點擊「加入議題」開始</p>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:flex-end">
+      <a href="/templates" class="btn btn-secondary">取消</a>
+      <button type="submit" class="btn btn-primary">建立範本 →</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var fieldCounter = 0;
+  var topicCounter = 0;
+
+  function reindexGroup(containerId, prefix) {
+    var rows = document.querySelectorAll('#' + containerId + ' .cf-row');
+    rows.forEach(function (row, i) {
+      row.querySelectorAll('[data-cf]').forEach(function (el) {
+        el.name = prefix + '[' + i + '].' + el.getAttribute('data-cf');
+      });
+      row.querySelector('.cf-row-num').textContent = i + 1;
+    });
+  }
+
+  function syncEmpty(containerId, emptyId) {
+    var hasRows = document.querySelectorAll('#' + containerId + ' .cf-row').length > 0;
+    document.getElementById(emptyId).style.display = hasRows ? 'none' : '';
+  }
+
+  window.addField = function () {
+    var idx = fieldCounter++;
+    var container = document.getElementById('fields-container');
+    var rowNum = container.querySelectorAll('.cf-row').length + 1;
+
+    var div = document.createElement('div');
+    div.className = 'cf-row';
+    div.style.cssText = 'padding:12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)';
+    div.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+        '<span style="font-size:13px;font-weight:600;color:var(--text-muted)">欄位 <span class="cf-row-num">' + rowNum + '</span></span>' +
+        '<button type="button" class="btn btn-secondary btn-sm" onclick="removeField(this)" style="padding:2px 8px;font-size:12px">移除</button>' +
+      '</div>' +
+      '<div class="form-row" style="gap:10px;margin-bottom:8px">' +
+        '<div style="flex:1">' +
+          '<label class="form-label" style="font-size:12px">Key <span class="required">*</span></label>' +
+          '<input class="form-control" type="text" data-cf="Key" name="Fields[' + idx + '].Key" placeholder="例：partNumber">' +
+        '</div>' +
+        '<div style="flex:1">' +
+          '<label class="form-label" style="font-size:12px">顯示名稱 <span class="required">*</span></label>' +
+          '<input class="form-control" type="text" data-cf="Label" name="Fields[' + idx + '].Label" placeholder="例：料號">' +
+        '</div>' +
+        '<div style="flex:0 0 130px">' +
+          '<label class="form-label" style="font-size:12px">類型</label>' +
+          '<select class="form-control" data-cf="FieldType" name="Fields[' + idx + '].FieldType">' +
+            '<option value="0">文字</option>' +
+            '<option value="1">多行文字</option>' +
+            '<option value="2">日期</option>' +
+            '<option value="3">下拉選單</option>' +
+          '</select>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:16px">' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">' +
+          '<input type="checkbox" data-cf="IsRequired" name="Fields[' + idx + '].IsRequired" value="true"> 必填' +
+        '</label>' +
+        '<div style="display:flex;align-items:center;gap:6px">' +
+          '<label style="font-size:12px;color:var(--text-muted)">排序</label>' +
+          '<input class="form-control" type="number" data-cf="SortOrder" name="Fields[' + idx + '].SortOrder" value="' + rowNum + '" style="width:70px">' +
+        '</div>' +
+      '</div>';
+
+    container.appendChild(div);
+    syncEmpty('fields-container', 'fields-empty');
+  };
+
+  window.removeField = function (btn) {
+    btn.closest('.cf-row').remove();
+    reindexGroup('fields-container', 'Fields');
+    syncEmpty('fields-container', 'fields-empty');
+  };
+
+  window.addTopic = function () {
+    var idx = topicCounter++;
+    var container = document.getElementById('topics-container');
+    var rowNum = container.querySelectorAll('.cf-row').length + 1;
+
+    var div = document.createElement('div');
+    div.className = 'cf-row';
+    div.style.cssText = 'padding:12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid var(--border)';
+    div.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+        '<span style="font-size:13px;font-weight:600;color:var(--text-muted)">議題 <span class="cf-row-num">' + rowNum + '</span></span>' +
+        '<button type="button" class="btn btn-secondary btn-sm" onclick="removeTopic(this)" style="padding:2px 8px;font-size:12px">移除</button>' +
+      '</div>' +
+      '<div class="form-row" style="gap:10px;margin-bottom:8px">' +
+        '<div style="flex:0 0 160px">' +
+          '<label class="form-label" style="font-size:12px">Code <span class="required">*</span></label>' +
+          '<input class="form-control" type="text" data-cf="Code" name="Topics[' + idx + '].Code" placeholder="例：TECH_FEASIBILITY">' +
+        '</div>' +
+        '<div style="flex:1">' +
+          '<label class="form-label" style="font-size:12px">議題名稱 <span class="required">*</span></label>' +
+          '<input class="form-control" type="text" data-cf="Name" name="Topics[' + idx + '].Name" placeholder="例：技術可行性">' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:8px">' +
+        '<label class="form-label" style="font-size:12px">描述</label>' +
+        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="2" placeholder="議題的討論重點與範圍"></textarea>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:16px">' +
+        '<div style="flex:1">' +
+          '<label class="form-label" style="font-size:12px">負責部門</label>' +
+          '<input class="form-control" type="text" data-cf="OwnerDepartmentHint" name="Topics[' + idx + '].OwnerDepartmentHint" placeholder="例：研發部">' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap;margin-top:20px">' +
+          '<input type="checkbox" data-cf="IsRequired" name="Topics[' + idx + '].IsRequired" value="true"> 必要' +
+        '</label>' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-top:20px">' +
+          '<label style="font-size:12px;color:var(--text-muted)">排序</label>' +
+          '<input class="form-control" type="number" data-cf="SortOrder" name="Topics[' + idx + '].SortOrder" value="' + rowNum + '" style="width:70px">' +
+        '</div>' +
+      '</div>';
+
+    container.appendChild(div);
+    syncEmpty('topics-container', 'topics-empty');
+  };
+
+  window.removeTopic = function (btn) {
+    btn.closest('.cf-row').remove();
+    reindexGroup('topics-container', 'Topics');
+    syncEmpty('topics-container', 'topics-empty');
+  };
+})();
+</script>

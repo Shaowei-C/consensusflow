@@ -74,6 +74,41 @@ public sealed class TemplatesIndexViewModel
     public TemplateSummaryContract? Selected { get; set; }
 }
 
+public sealed class CreateTemplateViewModel
+{
+    public CreateTemplateFormModel Form { get; set; } = new();
+}
+
+public sealed class CreateTemplateFormModel
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string DefaultOutputTarget { get; set; } = string.Empty;
+    public string Notes { get; set; } = string.Empty;
+    public List<CreateTemplateFieldInput> Fields { get; set; } = [];
+    public List<CreateTemplateTopicInput> Topics { get; set; } = [];
+}
+
+public sealed class CreateTemplateFieldInput
+{
+    public string Key { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public int FieldType { get; set; }
+    public bool IsRequired { get; set; }
+    public int SortOrder { get; set; }
+}
+
+public sealed class CreateTemplateTopicInput
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string OwnerDepartmentHint { get; set; } = string.Empty;
+    public bool IsRequired { get; set; }
+    public int SortOrder { get; set; }
+}
+
 // ─── Integrations ─────────────────────────────────────────────
 
 public sealed class IntegrationsIndexViewModel
