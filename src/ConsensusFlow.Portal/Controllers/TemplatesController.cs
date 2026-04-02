@@ -55,14 +55,43 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
 
     // GET /templates
     [HttpGet("")]
-    public async Task<IActionResult> Index(Guid? selected)
+    public async Task<IActionResult> Index(Guid? selected, string? filter, string? search, int page = 1)
     {
-        var vm = new TemplatesIndexViewModel();
+        const int pageSize = 10;
+        var vm = new TemplatesIndexViewModel
+        {
+            Filter = filter ?? "all",
+            Search = search ?? string.Empty,
+            Page = Math.Max(1, page),
+            PageSize = pageSize
+        };
+
         try
         {
-            vm.Templates = await Api.GetFromJsonAsync<List<TemplateSummaryContract>>("/api/templates", JsonOpts) ?? [];
+            var all = await Api.GetFromJsonAsync<List<TemplateSummaryContract>>("/api/templates", JsonOpts) ?? [];
+
+            // 篩選
+            IEnumerable<TemplateSummaryContract> filtered = all;
+            if (vm.Filter == "active")
+                filtered = filtered.Where(t => t.IsActive);
+            else if (vm.Filter == "inactive")
+                filtered = filtered.Where(t => !t.IsActive);
+
+            if (!string.IsNullOrWhiteSpace(vm.Search))
+            {
+                var q = vm.Search.Trim();
+                filtered = filtered.Where(t =>
+                    t.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    t.Code.Contains(q, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var list = filtered.ToList();
+            vm.TotalCount = list.Count;
+            vm.Templates = list.Skip((vm.Page - 1) * pageSize).Take(pageSize).ToList();
+
+            // Selected：優先用 URL 參數，否則取目前頁第一筆
             vm.Selected = selected.HasValue
-                ? vm.Templates.FirstOrDefault(t => t.Id == selected)
+                ? all.FirstOrDefault(t => t.Id == selected)
                 : vm.Templates.FirstOrDefault();
         }
         catch { }

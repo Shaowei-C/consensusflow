@@ -70,8 +70,20 @@ public sealed class CreateCaseFormModel
 
 public sealed class TemplatesIndexViewModel
 {
+    /// <summary>目前頁的範本（已篩選、已分頁）</summary>
     public IReadOnlyList<TemplateSummaryContract> Templates { get; set; } = [];
     public TemplateSummaryContract? Selected { get; set; }
+
+    // 篩選狀態（回傳給 View 以保持 UI 狀態）
+    public string Filter { get; set; } = "all";   // all / active / inactive
+    public string Search { get; set; } = string.Empty;
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public int TotalCount { get; set; }
+
+    public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
+    public bool HasPrev => Page > 1;
+    public bool HasNext => Page < TotalPages;
 }
 
 public sealed class CreateTemplateViewModel

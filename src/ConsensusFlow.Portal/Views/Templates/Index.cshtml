@@ -16,22 +16,47 @@
   {
     <div class="callout callout-danger mb-16"><span class="callout-icon">✕</span><div>@errMsg</div></div>
   }
-  @if (!Model.Templates.Any())
+  @{
+    var filterBase = $"/templates?filter={Model.Filter}&search={Uri.EscapeDataString(Model.Search)}";
+    var filterPageBase = filterBase + "&page=";
+    string FilterLink(string f) => $"/templates?filter={f}&search={Uri.EscapeDataString(Model.Search)}&page=1";
+    string SearchAction = "/templates";
+  }
+
+  <!-- 篩選列 -->
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+    <form method="get" action="@SearchAction" style="display:flex;align-items:center;gap:6px;flex:1;min-width:180px">
+      <input type="hidden" name="filter" value="@Model.Filter">
+      <input class="form-control" type="text" name="search" value="@Model.Search" placeholder="搜尋名稱或代碼…" style="height:32px;font-size:13px">
+      <button type="submit" class="btn btn-secondary btn-sm" style="white-space:nowrap">搜尋</button>
+      @if (!string.IsNullOrEmpty(Model.Search))
+      {
+        <a href="@FilterLink(Model.Filter)" class="btn btn-secondary btn-sm" style="white-space:nowrap">✕ 清除</a>
+      }
+    </form>
+    <div style="display:flex;gap:4px">
+      <a href="@FilterLink("all")" class="btn btn-sm @(Model.Filter == "all" ? "btn-primary" : "btn-secondary")">全部</a>
+      <a href="@FilterLink("active")" class="btn btn-sm @(Model.Filter == "active" ? "btn-primary" : "btn-secondary")">啟用</a>
+      <a href="@FilterLink("inactive")" class="btn btn-sm @(Model.Filter == "inactive" ? "btn-primary" : "btn-secondary")">停用</a>
+    </div>
+  </div>
+
+  @if (Model.TotalCount == 0)
   {
-    <div class="callout callout-info"><span class="callout-icon">ℹ</span><div>尚無範本，或 API 無法連線。</div></div>
+    <div class="callout callout-info"><span class="callout-icon">ℹ</span><div>@(string.IsNullOrEmpty(Model.Search) && Model.Filter == "all" ? "尚無範本，或 API 無法連線。" : "查無符合條件的範本。")</div></div>
   }
   else
   {
     <div class="grid-2" style="gap:20px;align-items:start">
       <div>
-        <div class="section-title-row">
+        <div class="section-title-row" style="margin-bottom:8px">
           <div class="section-title" style="margin:0">範本清單</div>
-          <span class="text-muted text-sm">共 @Model.Templates.Count 個範本</span>
+          <span class="text-muted text-sm">共 @Model.TotalCount 個範本，第 @Model.Page / @Model.TotalPages 頁</span>
         </div>
         @foreach (var t in Model.Templates)
         {
           var isSelected = Model.Selected?.Id == t.Id;
-          <a href="/templates?selected=@t.Id" style="display:block;text-decoration:none;margin-bottom:8px">
+          <a href="@filterBase&selected=@t.Id" style="display:block;text-decoration:none;margin-bottom:8px">
             <div class="template-card @(isSelected ? "selected" : "")">
               <div class="flex-between">
                 <div class="template-name">@t.Name</div>
@@ -48,6 +73,29 @@
               </div>
             </div>
           </a>
+        }
+
+        @if (Model.TotalPages > 1)
+        {
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+            @if (Model.HasPrev)
+            {
+              <a href="@(filterPageBase + (Model.Page - 1))" class="btn btn-secondary btn-sm">← 上一頁</a>
+            }
+            else
+            {
+              <span></span>
+            }
+            <span class="text-muted text-sm">@Model.Page / @Model.TotalPages</span>
+            @if (Model.HasNext)
+            {
+              <a href="@(filterPageBase + (Model.Page + 1))" class="btn btn-secondary btn-sm">下一頁 →</a>
+            }
+            else
+            {
+              <span></span>
+            }
+          </div>
         }
       </div>
 
@@ -98,6 +146,10 @@
                       @if (!string.IsNullOrEmpty(tp.OwnerDepartmentHint))
                       {
                         <div class="text-sm mt-4" style="color:var(--text-muted)">負責部門：@tp.OwnerDepartmentHint</div>
+                      }
+                      @if (!string.IsNullOrEmpty(tp.CompletionCriteria))
+                      {
+                        <div class="text-sm mt-4" style="color:var(--text-muted)">完成條件：@tp.CompletionCriteria</div>
                       }
                     </div>
                   }
