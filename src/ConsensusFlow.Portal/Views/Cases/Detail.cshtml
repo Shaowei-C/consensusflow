@@ -17,6 +17,14 @@
   <div class="topbar-actions">
     <a href="/cases/@c.Id/ai-check" class="btn btn-secondary btn-sm">🤖 AI 檢核</a>
     <a href="/cases/@c.Id/final-output" class="btn btn-secondary btn-sm">輸出 / 結案</a>
+    @if (c.Status is not ("Closed" or "Archived" or "Voided"))
+    {
+      <form method="post" action="/cases/@c.Id/void" style="display:inline"
+            onsubmit="return confirm('確定要作廢案件「@c.CaseNumber」？此操作無法復原。')">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-secondary btn-sm" style="color:var(--danger)">作廢</button>
+      </form>
+    }
   </div>
 </header>
 
@@ -218,6 +226,7 @@
         "ReadyToClose"       => "<span class=\"badge badge-success\">可結案</span>",
         "Closed"             => "<span class=\"badge badge-gray\">已結案</span>",
         "Archived"           => "<span class=\"badge badge-gray\">已封存</span>",
+        "Voided"             => "<span class=\"badge badge-danger\">已作廢</span>",
         _                    => $"<span class=\"badge badge-gray\">{status}</span>"
     };
 
@@ -233,6 +242,9 @@
 
     List<SfStep> StatusFlow(string currentStatus)
     {
+        if (currentStatus == "Voided")
+            return [new SfStep("已作廢", "current")];
+
         var steps = new[] { ("Draft", "草稿"), ("Released", "已發起"), ("InDiscussion", "討論中"), ("PendingConfirmation", "待確認"), ("ReadyToClose", "可結案"), ("Closed", "已結案") };
         var order = new[] { "Draft", "Released", "InDiscussion", "PendingConfirmation", "ReadyToClose", "Closed" };
         var currentIdx = Array.IndexOf(order, currentStatus);

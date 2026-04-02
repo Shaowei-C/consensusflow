@@ -176,6 +176,20 @@ public class CasesController(IHttpClientFactory httpClientFactory) : Controller
         return View(vm);
     }
 
+    // POST /cases/{id}/void
+    [HttpPost("{id:guid}/void")]
+    public async Task<IActionResult> Void(Guid id, string reason = "")
+    {
+        try
+        {
+            await Api.PostAsJsonAsync($"/api/cases/{id}/void",
+                new { requestedBy = "Portal", reason = string.IsNullOrWhiteSpace(reason) ? "使用者作廢" : reason },
+                JsonOpts);
+        }
+        catch { }
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
     // POST /cases/{id}/final-output（結案）
     [HttpPost("{id:guid}/final-output")]
     public async Task<IActionResult> FinalOutputClose(Guid id, string requestedBy = "Portal")

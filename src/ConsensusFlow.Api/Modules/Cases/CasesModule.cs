@@ -14,7 +14,8 @@ public enum CaseStatus
     PendingConfirmation,
     ReadyToClose,
     Closed,
-    Archived
+    Archived,
+    Voided
 }
 
 public enum CasePriority
@@ -181,6 +182,7 @@ public sealed record CreateCaseRequest(Guid TemplateVersionId, string PartNumber
 public sealed record UpdateCaseDraftRequest(string PartNumber, string RequestingDepartment, string Background, DateOnly DueDate, string InitiatorName, string? ProjectCode, CasePriority Priority, string? Title, Dictionary<string, string>? AdditionalFieldValues);
 public sealed record AssignParticipantsRequest(string UpdatedBy, IReadOnlyCollection<CaseParticipantInput> Participants);
 public sealed record ReleaseCaseRequest(string RequestedBy);
+public sealed record VoidCaseRequest(string RequestedBy, string Reason);
 public sealed record ConfirmTopicRequest(string ConfirmedBy, string Summary, TopicConfirmationSource Source);
 public sealed record MockMessageIngestionRequest(string SenderName, string? SenderDepartment, string Content, string? ExternalMessageId, DateTimeOffset? SentAtUtc, string? TopicCode);
 public sealed record CaseFieldValueContract(string Key, string Label, string Value, int SortOrder);
@@ -455,6 +457,23 @@ public static class CaseModule
 
             var detail = await LoadCaseDetail(db, entity.Id, cancellationToken);
             return Results.Accepted($"/api/cases/{entity.Id}", await MapDetail(db, detail!, cancellationToken));
+        });
+
+        group.MapPost("/{caseId:guid}/void", async (Guid caseId, VoidCaseRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var entity = await db.Cases.FirstOrDefaultAsync(x => x.Id == caseId, cancellationToken);
+            if (entity is null)
+                return Results.NotFound();
+
+            if (entity.Status is CaseStatus.Closed or CaseStatus.Archived or CaseStatus.Voided)
+                return Results.BadRequest(new { message = "已結案、封存或已作廢的案件無法作廢。" });
+
+            entity.Status = CaseStatus.Voided;
+            db.AddCaseAudit(entity.Id, "case.voided", AuditActorType.User, request.RequestedBy, $"作廢案件 {entity.CaseNumber}，原因：{request.Reason}");
+            await db.SaveChangesAsync(cancellationToken);
+
+            var detail = await LoadCaseDetail(db, entity.Id, cancellationToken);
+            return Results.Ok(await MapDetail(db, detail!, cancellationToken));
         });
 
         group.MapPost("/{caseId:guid}/topics/{topicId:guid}/confirm", async (Guid caseId, Guid topicId, ConfirmTopicRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
