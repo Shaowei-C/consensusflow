@@ -105,6 +105,7 @@ public sealed class CreateTemplateTopicInput
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? OwnerDepartmentHint { get; set; }
+    public string? CompletionCriteria { get; set; }
     public bool IsRequired { get; set; }
     public int SortOrder { get; set; }
 }

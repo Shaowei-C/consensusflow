@@ -104,6 +104,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                     Name = t.Name,
                     Description = t.Description,
                     OwnerDepartmentHint = t.OwnerDepartmentHint,
+                    CompletionCriteria = t.CompletionCriteria,
                     IsRequired = t.IsRequired,
                     SortOrder = t.SortOrder
                 }).ToList() ?? []
@@ -163,6 +164,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                     name = t.Name,
                     description = t.Description ?? string.Empty,
                     ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
+                    completionCriteria = t.CompletionCriteria ?? string.Empty,
                     isRequired = t.IsRequired,
                     sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1
                 }).ToList()
@@ -264,6 +266,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                 name = t.Name,
                 description = t.Description ?? string.Empty,
                 ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
+                completionCriteria = t.CompletionCriteria ?? string.Empty,
                 isRequired = t.IsRequired,
                 sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1
             }).ToList()

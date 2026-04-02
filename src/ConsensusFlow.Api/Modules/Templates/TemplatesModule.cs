@@ -67,17 +67,18 @@ public sealed class TemplateTopic
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string OwnerDepartmentHint { get; set; } = string.Empty;
+    public string CompletionCriteria { get; set; } = string.Empty;
     public bool IsRequired { get; set; }
     public int SortOrder { get; set; }
     public TemplateVersion? TemplateVersion { get; set; }
 }
 
 public sealed record TemplateFieldContract(Guid Id, string Key, string Label, TemplateFieldType FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string> Options);
-public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
+public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder);
 public sealed record TemplateVersionContract(Guid Id, int VersionNumber, TemplateVersionStatus Status, string Notes, string OutputDefinitionJson, DateTimeOffset CreatedAtUtc, IReadOnlyCollection<TemplateFieldContract> Fields, IReadOnlyCollection<TemplateTopicContract> Topics);
 public sealed record TemplateSummaryContract(Guid Id, string Code, string Name, string Description, string DefaultOutputTarget, bool IsActive, int VersionCount, TemplateVersionContract? CurrentVersion);
 public sealed record TemplateFieldInput(string Key, string Label, TemplateFieldType FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string>? Options);
-public sealed record TemplateTopicInput(string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
+public sealed record TemplateTopicInput(string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder);
 public sealed record CreateTemplateRequest(string Code, string Name, string Description, string DefaultOutputTarget, string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
 public sealed record CreateTemplateVersionRequest(string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
 public sealed record PatchTemplateRequest(string Name, string Description, string DefaultOutputTarget);
@@ -212,6 +213,7 @@ public static class TemplateModule
                     Name = t.Name.Trim(),
                     Description = t.Description.Trim(),
                     OwnerDepartmentHint = t.OwnerDepartmentHint.Trim(),
+                    CompletionCriteria = t.CompletionCriteria.Trim(),
                     IsRequired = t.IsRequired,
                     SortOrder = t.SortOrder > 0 ? t.SortOrder : topicOrder
                 });
@@ -331,6 +333,7 @@ public static class TemplateModule
                 Name = topic.Name.Trim(),
                 Description = topic.Description.Trim(),
                 OwnerDepartmentHint = topic.OwnerDepartmentHint.Trim(),
+                CompletionCriteria = topic.CompletionCriteria.Trim(),
                 IsRequired = topic.IsRequired,
                 SortOrder = topic.SortOrder
             });
@@ -375,6 +378,7 @@ public static class TemplateModule
                 topic.Name,
                 topic.Description,
                 topic.OwnerDepartmentHint,
+                topic.CompletionCriteria,
                 topic.IsRequired,
                 topic.SortOrder)).ToList());
 }

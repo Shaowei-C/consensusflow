@@ -201,8 +201,9 @@
         '<input class="form-control" type="number" data-cf="SortOrder" name="Topics[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:48px;' + cmpInput + '">' +
         '<button type="button" onclick="removeTopic(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
       '</div>' +
-      '<div style="padding:3px 0 2px 28px">' +
-        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="1" placeholder="描述（選填）" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4">' + esc(d.description) + '</textarea>' +
+      '<div style="padding:3px 0 2px 28px;display:flex;gap:6px">' +
+        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="1" placeholder="描述（選填）" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4;flex:1">' + esc(d.description) + '</textarea>' +
+        '<textarea class="form-control" data-cf="CompletionCriteria" name="Topics[' + idx + '].CompletionCriteria" rows="1" placeholder="完成條件（AI 判斷依據）" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4;flex:1">' + esc(d.completionCriteria) + '</textarea>' +
       '</div>';
 
     container.appendChild(div);
