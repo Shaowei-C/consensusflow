@@ -91,7 +91,8 @@
             <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
               <div style="flex:1;min-width:140px">
                 <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起人姓名</div>
-                <input class="form-control" type="text" name="InitiatorName" value="@Model.Form.InitiatorName" style="height:32px;font-size:13px">
+                <div style="height:32px;line-height:32px;font-size:13px;padding:0 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted)">@Model.Form.InitiatorName</div>
+                <input type="hidden" name="InitiatorName" value="@Model.Form.InitiatorName">
               </div>
               <div style="flex:0 0 120px">
                 <div class="form-label" style="font-size:12px;color:var(--text-muted)">發起工號</div>
