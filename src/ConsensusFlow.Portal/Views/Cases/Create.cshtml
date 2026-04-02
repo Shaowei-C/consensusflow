@@ -207,9 +207,8 @@
           var empId = escHtml(e.empNo || '');
           var name  = escHtml(e.cName || '');
           var dept  = escHtml(e.deptName || '');
-          return '<div class="emp-item" onclick="pickEmployee(' +
-            JSON.stringify(empId) + ',' + JSON.stringify(name) + ',' + JSON.stringify(dept) +
-            ')" style="padding:6px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)">' +
+          return '<div class="emp-item" data-empid="' + empId + '" data-name="' + name + '" data-dept="' + dept + '"' +
+            ' style="padding:6px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)">' +
             '<span style="font-weight:600">' + empId + '</span>' +
             ' <span>' + name + '</span>' +
             ' <span style="color:var(--text-muted);font-size:11px">' + dept + '</span>' +
@@ -221,11 +220,17 @@
       });
   };
 
-  window.pickEmployee = function (empId, name, dept) {
+  empDropdown.addEventListener('click', function (e) {
+    var item = e.target.closest('.emp-item');
+    if (!item) return;
     empDropdown.style.display = 'none';
     empSearchInput.value = '';
-    addParticipantRow({ employeeId: empId, name: name, department: dept });
-  };
+    addParticipantRow({
+      employeeId: item.dataset.empid,
+      name: item.dataset.name,
+      department: item.dataset.dept
+    });
+  });
 
   // 點外部收起
   document.addEventListener('click', function (e) {
