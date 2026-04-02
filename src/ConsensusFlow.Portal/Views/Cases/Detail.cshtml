@@ -77,6 +77,20 @@
         <div class="output-key">背景說明</div>
         <div class="output-val">@c.Background</div>
       </div>
+      @if (c.FieldValues.Any())
+      {
+        <div class="mt-12" style="border-top:1px solid var(--border);padding-top:12px">
+          <div class="form-row-3">
+            @foreach (var fv in c.FieldValues.OrderBy(f => f.SortOrder))
+            {
+              <div>
+                <div class="output-key">@fv.Label</div>
+                <div class="output-val">@(string.IsNullOrWhiteSpace(fv.Value) ? "—" : fv.Value)</div>
+              </div>
+            }
+          </div>
+        </div>
+      }
     </div>
   </div>
 
