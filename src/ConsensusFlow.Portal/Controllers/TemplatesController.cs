@@ -35,13 +35,21 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
     [HttpPost("create")]
     public async Task<IActionResult> Create(CreateTemplateFormModel form)
     {
+        if (string.IsNullOrWhiteSpace(form.Code))
+            ModelState.AddModelError(nameof(form.Code), "代碼為必填");
+        if (string.IsNullOrWhiteSpace(form.Name))
+            ModelState.AddModelError(nameof(form.Name), "名稱為必填");
+
+        if (!ModelState.IsValid)
+            return View(new CreateTemplateViewModel { Form = form });
+
         var payload = new
         {
             code = form.Code,
             name = form.Name,
-            description = form.Description,
-            defaultOutputTarget = form.DefaultOutputTarget,
-            notes = form.Notes,
+            description = form.Description ?? string.Empty,
+            defaultOutputTarget = form.DefaultOutputTarget ?? string.Empty,
+            notes = form.Notes ?? string.Empty,
             outputDefinitionJson = "{}",
             fields = form.Fields.Select((f, i) => new
             {
@@ -56,8 +64,8 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             {
                 code = t.Code,
                 name = t.Name,
-                description = t.Description,
-                ownerDepartmentHint = t.OwnerDepartmentHint,
+                description = t.Description ?? string.Empty,
+                ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
                 isRequired = t.IsRequired,
                 sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1
             }).ToList()

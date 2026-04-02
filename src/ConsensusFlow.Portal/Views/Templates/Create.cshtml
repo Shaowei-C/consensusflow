@@ -2,6 +2,9 @@
 @{
     ViewData["Title"] = "新增範本";
     ViewData["NavActive"] = "Templates";
+    var jsonOpts = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+    var fieldsJson = System.Text.Json.JsonSerializer.Serialize(Model.Form.Fields, jsonOpts);
+    var topicsJson = System.Text.Json.JsonSerializer.Serialize(Model.Form.Topics, jsonOpts);
 }
 
 <header class="topbar">
@@ -93,8 +96,7 @@
   var topicCounter = 0;
 
   function reindexGroup(containerId, prefix) {
-    var rows = document.querySelectorAll('#' + containerId + ' .cf-row');
-    rows.forEach(function (row, i) {
+    document.querySelectorAll('#' + containerId + ' .cf-row').forEach(function (row, i) {
       row.querySelectorAll('[data-cf]').forEach(function (el) {
         el.name = prefix + '[' + i + '].' + el.getAttribute('data-cf');
       });
@@ -107,10 +109,15 @@
     document.getElementById(emptyId).style.display = hasRows ? 'none' : '';
   }
 
-  window.addField = function () {
+  function addFieldRow(data) {
     var idx = fieldCounter++;
     var container = document.getElementById('fields-container');
     var rowNum = container.querySelectorAll('.cf-row').length + 1;
+    var d = data || {};
+
+    var fieldTypeOpts = ['文字', '多行文字', '日期', '下拉選單'].map(function (label, i) {
+      return '<option value="' + i + '"' + (d.fieldType === i ? ' selected' : '') + '>' + label + '</option>';
+    }).join('');
 
     var div = document.createElement('div');
     div.className = 'cf-row';
@@ -123,46 +130,36 @@
       '<div class="form-row" style="gap:10px;margin-bottom:8px">' +
         '<div style="flex:1">' +
           '<label class="form-label" style="font-size:12px">Key <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Key" name="Fields[' + idx + '].Key" placeholder="例：partNumber">' +
+          '<input class="form-control" type="text" data-cf="Key" name="Fields[' + idx + '].Key" value="' + esc(d.key) + '" placeholder="例：partNumber">' +
         '</div>' +
         '<div style="flex:1">' +
           '<label class="form-label" style="font-size:12px">顯示名稱 <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Label" name="Fields[' + idx + '].Label" placeholder="例：料號">' +
+          '<input class="form-control" type="text" data-cf="Label" name="Fields[' + idx + '].Label" value="' + esc(d.label) + '" placeholder="例：料號">' +
         '</div>' +
         '<div style="flex:0 0 130px">' +
           '<label class="form-label" style="font-size:12px">類型</label>' +
-          '<select class="form-control" data-cf="FieldType" name="Fields[' + idx + '].FieldType">' +
-            '<option value="0">文字</option>' +
-            '<option value="1">多行文字</option>' +
-            '<option value="2">日期</option>' +
-            '<option value="3">下拉選單</option>' +
-          '</select>' +
+          '<select class="form-control" data-cf="FieldType" name="Fields[' + idx + '].FieldType">' + fieldTypeOpts + '</select>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:16px">' +
         '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">' +
-          '<input type="checkbox" data-cf="IsRequired" name="Fields[' + idx + '].IsRequired" value="true"> 必填' +
+          '<input type="checkbox" data-cf="IsRequired" name="Fields[' + idx + '].IsRequired" value="true"' + (d.isRequired ? ' checked' : '') + '> 必填' +
         '</label>' +
         '<div style="display:flex;align-items:center;gap:6px">' +
           '<label style="font-size:12px;color:var(--text-muted)">排序</label>' +
-          '<input class="form-control" type="number" data-cf="SortOrder" name="Fields[' + idx + '].SortOrder" value="' + rowNum + '" style="width:70px">' +
+          '<input class="form-control" type="number" data-cf="SortOrder" name="Fields[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:70px">' +
         '</div>' +
       '</div>';
 
     container.appendChild(div);
     syncEmpty('fields-container', 'fields-empty');
-  };
+  }
 
-  window.removeField = function (btn) {
-    btn.closest('.cf-row').remove();
-    reindexGroup('fields-container', 'Fields');
-    syncEmpty('fields-container', 'fields-empty');
-  };
-
-  window.addTopic = function () {
+  function addTopicRow(data) {
     var idx = topicCounter++;
     var container = document.getElementById('topics-container');
     var rowNum = container.querySelectorAll('.cf-row').length + 1;
+    var d = data || {};
 
     var div = document.createElement('div');
     div.className = 'cf-row';
@@ -175,33 +172,48 @@
       '<div class="form-row" style="gap:10px;margin-bottom:8px">' +
         '<div style="flex:0 0 160px">' +
           '<label class="form-label" style="font-size:12px">Code <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Code" name="Topics[' + idx + '].Code" placeholder="例：TECH_FEASIBILITY">' +
+          '<input class="form-control" type="text" data-cf="Code" name="Topics[' + idx + '].Code" value="' + esc(d.code) + '" placeholder="例：TECH_FEASIBILITY">' +
         '</div>' +
         '<div style="flex:1">' +
           '<label class="form-label" style="font-size:12px">議題名稱 <span class="required">*</span></label>' +
-          '<input class="form-control" type="text" data-cf="Name" name="Topics[' + idx + '].Name" placeholder="例：技術可行性">' +
+          '<input class="form-control" type="text" data-cf="Name" name="Topics[' + idx + '].Name" value="' + esc(d.name) + '" placeholder="例：技術可行性">' +
         '</div>' +
       '</div>' +
       '<div class="form-group" style="margin-bottom:8px">' +
         '<label class="form-label" style="font-size:12px">描述</label>' +
-        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="2" placeholder="議題的討論重點與範圍"></textarea>' +
+        '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="2" placeholder="議題的討論重點與範圍">' + esc(d.description) + '</textarea>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:16px">' +
         '<div style="flex:1">' +
           '<label class="form-label" style="font-size:12px">負責部門</label>' +
-          '<input class="form-control" type="text" data-cf="OwnerDepartmentHint" name="Topics[' + idx + '].OwnerDepartmentHint" placeholder="例：研發部">' +
+          '<input class="form-control" type="text" data-cf="OwnerDepartmentHint" name="Topics[' + idx + '].OwnerDepartmentHint" value="' + esc(d.ownerDepartmentHint) + '" placeholder="例：研發部">' +
         '</div>' +
         '<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap;margin-top:20px">' +
-          '<input type="checkbox" data-cf="IsRequired" name="Topics[' + idx + '].IsRequired" value="true"> 必要' +
+          '<input type="checkbox" data-cf="IsRequired" name="Topics[' + idx + '].IsRequired" value="true"' + (d.isRequired ? ' checked' : '') + '> 必要' +
         '</label>' +
         '<div style="display:flex;align-items:center;gap:6px;margin-top:20px">' +
           '<label style="font-size:12px;color:var(--text-muted)">排序</label>' +
-          '<input class="form-control" type="number" data-cf="SortOrder" name="Topics[' + idx + '].SortOrder" value="' + rowNum + '" style="width:70px">' +
+          '<input class="form-control" type="number" data-cf="SortOrder" name="Topics[' + idx + '].SortOrder" value="' + (d.sortOrder || rowNum) + '" style="width:70px">' +
         '</div>' +
       '</div>';
 
     container.appendChild(div);
     syncEmpty('topics-container', 'topics-empty');
+  }
+
+  // HTML 屬性值跳脫（防止 value 內含引號破壞 HTML）
+  function esc(val) {
+    if (!val) return '';
+    return String(val).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  window.addField = function () { addFieldRow(null); };
+  window.addTopic = function () { addTopicRow(null); };
+
+  window.removeField = function (btn) {
+    btn.closest('.cf-row').remove();
+    reindexGroup('fields-container', 'Fields');
+    syncEmpty('fields-container', 'fields-empty');
   };
 
   window.removeTopic = function (btn) {
@@ -209,5 +221,11 @@
     reindexGroup('topics-container', 'Topics');
     syncEmpty('topics-container', 'topics-empty');
   };
+
+  // 表單送出失敗後恢復已填資料
+  var preloadedFields = @Html.Raw(fieldsJson);
+  var preloadedTopics = @Html.Raw(topicsJson);
+  preloadedFields.forEach(addFieldRow);
+  preloadedTopics.forEach(addTopicRow);
 })();
 </script>

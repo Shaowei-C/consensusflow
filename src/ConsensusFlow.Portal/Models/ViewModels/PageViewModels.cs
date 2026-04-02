@@ -83,9 +83,9 @@ public sealed class CreateTemplateFormModel
 {
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public string DefaultOutputTarget { get; set; } = string.Empty;
-    public string Notes { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? DefaultOutputTarget { get; set; }
+    public string? Notes { get; set; }
     public List<CreateTemplateFieldInput> Fields { get; set; } = [];
     public List<CreateTemplateTopicInput> Topics { get; set; } = [];
 }
@@ -103,8 +103,8 @@ public sealed class CreateTemplateTopicInput
 {
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public string OwnerDepartmentHint { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? OwnerDepartmentHint { get; set; }
     public bool IsRequired { get; set; }
     public int SortOrder { get; set; }
 }
