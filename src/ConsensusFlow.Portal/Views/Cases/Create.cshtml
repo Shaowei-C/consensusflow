@@ -204,9 +204,9 @@
           return;
         }
         empDropdown.innerHTML = data.map(function (e) {
-          var empId = escHtml(e.empID || e.EmpID || '');
-          var name  = escHtml(e.empName || e.EmpName || '');
-          var dept  = escHtml(e.deptNo || e.DeptNo || '');
+          var empId = escHtml(e.empNo || '');
+          var name  = escHtml(e.cName || '');
+          var dept  = escHtml(e.deptName || '');
           return '<div class="emp-item" onclick="pickEmployee(' +
             JSON.stringify(empId) + ',' + JSON.stringify(name) + ',' + JSON.stringify(dept) +
             ')" style="padding:6px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)">' +
