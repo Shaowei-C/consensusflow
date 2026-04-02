@@ -7,7 +7,7 @@ public sealed record HealthResponse(string Name, DateTimeOffset UtcNow, int Temp
 // ─── Templates ────────────────────────────────────────────────
 
 public sealed record TemplateFieldContract(Guid Id, string Key, string Label, string FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string> Options);
-public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder);
+public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder);
 public sealed record TemplateVersionContract(Guid Id, int VersionNumber, string Status, string Notes, string OutputDefinitionJson, DateTimeOffset CreatedAtUtc, IReadOnlyCollection<TemplateFieldContract> Fields, IReadOnlyCollection<TemplateTopicContract> Topics);
 public sealed record TemplateSummaryContract(Guid Id, string Code, string Name, string Description, string DefaultOutputTarget, bool IsActive, int VersionCount, TemplateVersionContract? CurrentVersion);
 
