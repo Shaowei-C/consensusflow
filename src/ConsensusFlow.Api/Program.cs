@@ -4,6 +4,7 @@ using ConsensusFlow.Api.Modules.AI;
 using ConsensusFlow.Api.Modules.Audit;
 using ConsensusFlow.Api.Modules.Cases;
 using ConsensusFlow.Api.Modules.Closure;
+using ConsensusFlow.Api.Modules.DataSources;
 using ConsensusFlow.Api.Modules.Integrations;
 using ConsensusFlow.Api.Modules.Templates;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient("mcp").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+});
+builder.Services.AddTransient<N8nMcpClient>();
 builder.Services.AddConsensusFlowPersistence(builder.Configuration, builder.Environment);
 builder.Services.AddTemplatesModule(builder.Configuration);
 builder.Services.AddCasesModule();
@@ -26,6 +32,15 @@ builder.Services.AddAiModule(builder.Configuration);
 builder.Services.AddClosureModule();
 builder.Services.AddAuditModule();
 builder.Services.AddIntegrationsModule(builder.Configuration);
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 var app = builder.Build();
 
@@ -51,6 +66,8 @@ app.UseExceptionHandler(exceptionApp =>
     });
 });
 
+app.UseCors();
+
 await app.InitializeDatabaseAsync();
 
 app.MapGet("/", () => Results.Redirect("/api/health"));
@@ -71,6 +88,7 @@ app.MapAiEndpoints();
 app.MapClosureEndpoints();
 app.MapIntegrationEndpoints();
 app.MapAuditEndpoints();
+app.MapDataSourceEndpoints();
 
 app.Run();
 

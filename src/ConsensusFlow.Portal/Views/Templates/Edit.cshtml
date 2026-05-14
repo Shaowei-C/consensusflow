@@ -49,6 +49,16 @@
           <label class="form-label">預設寫回系統</label>
           <input class="form-control" type="text" name="DefaultOutputTarget" value="@Model.Form.DefaultOutputTarget" placeholder="例：ERP — 採購申請模組">
         </div>
+        <div class="form-group">
+          <label class="form-label">預設流程範本</label>
+          <select class="form-control" name="DefaultWorkflowTemplateId">
+            <option value="">(無流程)</option>
+            @foreach (var wt in Model.WorkflowTemplates)
+            {
+                <option value="@wt.Id" selected="@(Model.Form.DefaultWorkflowTemplateId == wt.Id)">@wt.Name</option>
+            }
+          </select>
+        </div>
       </div>
     </div>
 
@@ -132,6 +142,17 @@
 (function () {
   var fieldCounter = 0;
   var topicCounter = 0;
+  var workflowTemplates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WorkflowTemplates, jsonOpts));
+
+  function openFlowDesigner(topicId) {
+    var templateId = '@Model.TemplateId';
+    var versionId = '@Model.CurrentVersionId';
+    var flowDesignerBaseUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.FlowDesignerBaseUrl));
+    var apiBaseUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.FlowDesignerApiBaseUrl));
+    var url = flowDesignerBaseUrl + '/?templateId=' + encodeURIComponent(templateId) + '&versionId=' + encodeURIComponent(versionId) + '&apiBaseUrl=' + encodeURIComponent(apiBaseUrl);
+    if (topicId) url += '&topicId=' + topicId;
+    window.open(url, '_blank');
+  }
 
   function reindexGroup(containerId, prefix) {
     document.querySelectorAll('#' + containerId + ' .cf-row').forEach(function (row, i) {
@@ -214,8 +235,20 @@
         '<button type="button" onclick="removeTopic(this)" style="width:28px;height:28px;padding:0;font-size:12px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted)">✕</button>' +
       '</div>' +
       '<div style="padding:3px 0 2px 28px;display:flex;gap:6px">' +
+        '<select class="form-control" data-cf="WorkflowTemplateId" name="Topics[' + idx + '].WorkflowTemplateId" style="flex:0 0 130px;height:26px;font-size:12px;padding:2px 7px">' +
+          '<option value="">(引用預設流程)</option>' +
+          workflowTemplates.map(function(wt) {
+            return '<option value="' + wt.id + '"' + (d.workflowTemplateId === wt.id ? ' selected' : '') + '>' + wt.name + '</option>';
+          }).join('') +
+        '</select>' +
         '<textarea class="form-control" data-cf="Description" name="Topics[' + idx + '].Description" rows="1" placeholder="描述（選填）" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4;flex:1">' + esc(d.description) + '</textarea>' +
+      '</div>' +
         '<textarea class="form-control" data-cf="CompletionCriteria" name="Topics[' + idx + '].CompletionCriteria" rows="1" placeholder="完成條件（AI 判斷依據）" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4;flex:1">' + esc(d.completionCriteria) + '</textarea>' +
+      '</div>' +
+      '<div style="padding:3px 0 2px 28px;display:flex;gap:6px">' +
+        '<textarea class="form-control" data-cf="AiInstructions" name="Topics[' + idx + '].AiInstructions" rows="1" placeholder="AI 監控指令 (Prompt)" style="resize:none;font-size:12px;padding:3px 7px;line-height:1.4;flex:1">' + esc(d.aiInstructions) + '</textarea>' +
+        '<input class="form-control" type="text" data-cf="TriggersJson" name="Topics[' + idx + '].TriggersJson" value="' + esc(d.triggersJson) + '" placeholder="事件觸發定義 (JSON)" style="flex:1;min-width:0;font-size:12px;height:26px">' +
+        '<button type="button" class="btn btn-secondary btn-sm" onclick="openFlowDesigner(\'' + (d.id || '') + '\')" style="flex:0 0 100px;font-size:11px;height:26px">🎨 設計流程</button>' +
       '</div>';
 
     container.appendChild(div);

@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "系統文件與架構";
+}
+
+<style>
+    .docs-header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: white;
+        padding: 40px;
+        border-radius: 16px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    .docs-header h1 { margin-bottom: 10px; }
+    .badge-primary {
+        background: #6366f1;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    .docs-card {
+        background: white;
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
+    .docs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    .docs-module {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+    }
+    .docs-module h3 {
+        color: #6366f1;
+        margin-top: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .flow-diagram {
+        background: #f1f5f9;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        margin: 20px 0;
+        font-weight: 600;
+        color: #334155;
+    }
+    .doc-tag {
+        display: inline-block;
+        background: #f1f5f9;
+        color: #64748b;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        margin-right: 5px;
+    }
+    .highlight-text { color: #ec4899; font-weight: 600; }
+</style>
+
+<div class="docs-header">
+    <h1>ConsensusFlow <span class="badge-primary">Architecture</span></h1>
+    <p>現代化混合架構說明：MVC + React SPA + Minimal API</p>
+</div>
+
+<div class="docs-card">
+    <h2>專案設計哲學</h2>
+    <p>
+        ConsensusFlow 採用的是 <span class="highlight-text">「解耦式混合架構」</span>。
+        這種設計旨在兼顧開發效率（MVC）與極致的互動體驗（React）。
+    </p>
+    <ul>
+        <li><strong>外殼層 (Shell)</strong>：使用 ASP.NET Core MVC 提供穩定的管理框架。</li>
+        <li><strong>核心工具 (Core Tool)</strong>：React 負責流程設計等高互動性的 SPA 功能。</li>
+        <li><strong>數據層 (Backend)</strong>：.NET Minimal API 提供跨平台、高效能的數據存取。</li>
+    </ul>
+</div>
+
+<div class="docs-grid">
+    <div class="docs-module">
+        <h3><span>🏢</span> Portal (MVC)</h3>
+        <p><strong>負責角色：</strong> 專案的導覽與佈局中心。</p>
+        <p>處理頁面跳轉、權限校驗與儀表板顯示。</p>
+        <div>
+            <span class="doc-tag">Layouts</span>
+            <span class="doc-tag">Razor</span>
+            <span class="doc-tag">Auth</span>
+        </div>
+    </div>
+
+    <div class="docs-module">
+        <h3><span>⚛️</span> React (SPA)</h3>
+        <p><strong>負責角色：</strong> 流程與表單設計核心。</p>
+        <p>專注於處理拖拉節點、自動排版與視覺化編輯。</p>
+        <div>
+            <span class="doc-tag">React Flow</span>
+            <span class="doc-tag">Vite</span>
+            <span class="doc-tag">TS</span>
+        </div>
+    </div>
+
+    <div class="docs-module">
+        <h3><span>⚙️</span> API (.NET)</h3>
+        <p><strong>負責角色：</strong> 統一的數據與 AI 介面。</p>
+        <p>處理 PostgreSQL 存取、AI 文本分析與流程持久化。</p>
+        <div>
+            <span class="doc-tag">EF Core</span>
+            <span class="doc-tag">Dapper</span>
+            <span class="doc-tag">AI</span>
+        </div>
+    </div>
+</div>
+
+<div class="docs-card">
+    <h2>React 的特殊使命</h2>
+    <p>
+        在這個專案中，React 並不負責所有頁面，而是作為一個 <strong>「富用戶端組件 (Rich Client Component)」</strong> 嵌入在 Portal 中。
+    </p>
+    <div class="flow-diagram">
+        使用者拖拉節點 (React) ➔ 即時計算邏輯 (State) ➔ 點擊儲存 ➔ 序列化為 JSON ➔ 傳送至後端 (API)
+    </div>
+    <p>
+        這種方式避免了在 MVC 中處理複雜 JavaScript 狀態的痛苦，同時保留了 .NET 在企業級應用開發上的穩定優勢。
+    </p>
+</div>

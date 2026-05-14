@@ -108,6 +108,7 @@ public sealed class TemplatesIndexViewModel
 public sealed class CreateTemplateViewModel
 {
     public CreateTemplateFormModel Form { get; set; } = new();
+    public IReadOnlyList<WorkflowTemplateContract> WorkflowTemplates { get; set; } = [];
 }
 
 public sealed class CreateTemplateFormModel
@@ -117,6 +118,7 @@ public sealed class CreateTemplateFormModel
     public string? Description { get; set; }
     public string? DefaultOutputTarget { get; set; }
     public string? Notes { get; set; }
+    public Guid? DefaultWorkflowTemplateId { get; set; }
     public List<CreateTemplateFieldInput> Fields { get; set; } = [];
     public List<CreateTemplateTopicInput> Topics { get; set; } = [];
 }
@@ -134,6 +136,7 @@ public sealed class CreateTemplateFieldInput
 
 public sealed class CreateTemplateTopicInput
 {
+    public Guid? Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
@@ -141,6 +144,9 @@ public sealed class CreateTemplateTopicInput
     public string? CompletionCriteria { get; set; }
     public bool IsRequired { get; set; }
     public int SortOrder { get; set; }
+    public Guid? WorkflowTemplateId { get; set; }
+    public string? AiInstructions { get; set; }
+    public string? TriggersJson { get; set; }
 }
 
 public sealed class TemplateVersionsViewModel
@@ -154,7 +160,10 @@ public sealed class EditTemplateViewModel
 {
     public Guid TemplateId { get; set; }
     public Guid CurrentVersionId { get; set; }
+    public string FlowDesignerBaseUrl { get; set; } = "http://localhost:5173";
+    public string FlowDesignerApiBaseUrl { get; set; } = "http://localhost:5123";
     public EditTemplateFormModel Form { get; set; } = new();
+    public IReadOnlyList<WorkflowTemplateContract> WorkflowTemplates { get; set; } = [];
 }
 
 public sealed class EditTemplateFormModel
@@ -163,6 +172,7 @@ public sealed class EditTemplateFormModel
     public string? Description { get; set; }
     public string? DefaultOutputTarget { get; set; }
     public string? Notes { get; set; }
+    public Guid? DefaultWorkflowTemplateId { get; set; }
     /// <summary>EditInPlace 或 NewVersion</summary>
     public string SaveMode { get; set; } = "EditInPlace";
     public List<CreateTemplateFieldInput> Fields { get; set; } = [];

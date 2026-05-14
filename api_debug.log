@@ -1,0 +1,164 @@
+﻿使用來自 src\ConsensusFlow.Api\Properties\launchSettings.json 的啟動設定...
+正在建置...
+D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api\Modules\DataSources\DataSourcesModule.cs(52,17): warning CA2024: 請勿在非同步方法中使用 'reader.EndOfStream' (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2024) [D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api\ConsensusFlow.Api.csproj]
+D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api\Modules\DataSources\DataSourcesModule.cs(96,17): warning CA2024: 請勿在非同步方法中使用 'reader.EndOfStream' (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2024) [D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api\ConsensusFlow.Api.csproj]
+D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api\Modules\DataSources\DataSourcesModule.cs(131,17): warning CA2024: 請勿在非同步方法中使用 'reader.EndOfStream' (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca2024) [D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api\ConsensusFlow.Api.csproj]
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10400]
+      Sensitive data logging is enabled. Log entries and exception messages may include sensitive application data; this mode should only be enabled during development.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (20ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+          "MigrationId" character varying(150) NOT NULL,
+          "ProductVersion" character varying(32) NOT NULL,
+          CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      LOCK TABLE "__EFMigrationsHistory" IN ACCESS EXCLUSIVE MODE
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+info: Microsoft.EntityFrameworkCore.Migrations[20405]
+      No migrations were applied. The database is already up to date.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (12ms) [Parameters=[@__templateId_0='00000000-0000-0000-0000-000000000001'], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM form_templates AS f
+          WHERE f."Id" = @__templateId_0)
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://0.0.0.0:5123
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\2. WorkShop\WEB_CORE\consensusflow\src\ConsensusFlow.Api
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT count(*)::int
+      FROM form_templates AS f
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT count(*)::int
+      FROM cases AS c
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (7ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT c."Id", c."ArchivedAtUtc", c."CaseNumber", c."ClosedAtUtc", c."CreatedAtUtc", c."DueDate", c."InitiatorName", c."Priority", c."ProjectCode", c."ReleasedAtUtc", c."Status", c."TemplateCode", c."TemplateVersionId", c."TemplateVersionLabel", c."Title", d."Id", c0."Id", c0."CaseId", c0."Code", c0."ConfirmationSource", c0."ConfirmedAtUtc", c0."ConfirmedBy", c0."Description", c0."IsRequired", c0."LastConfidence", c0."LastSummary", c0."Name", c0."OwnerDepartmentHint", c0."SortOrder", c0."Status", c0."TemplateTopicId", d."ActivatedAtUtc", d."CaseId", d."CreatedAtUtc", d."DissolvedAtUtc", d."ExternalGroupId", d."Name", d."Provider", d."Status"
+      FROM cases AS c
+      LEFT JOIN discussion_groups AS d ON c."Id" = d."CaseId"
+      LEFT JOIN case_topics AS c0 ON c."Id" = c0."CaseId"
+      ORDER BY c."CreatedAtUtc" DESC, c."Id", d."Id"
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT f."Id", f."Code", f."CreatedAtUtc", f."DefaultOutputTarget", f."Description", f."IsActive", f."Name", s."Id", s."CreatedAtUtc", s."FormTemplateId", s."Notes", s."OutputDefinitionJson", s."Status", s."SubjectTemplate", s."SubjectVariablesJson", s."VersionNumber", s."WorkflowJson", s."Id0", s."FieldType", s."IsRequired", s."Key", s."Label", s."OptionsJson", s."SortOrder", s."TemplateVersionId", s."Id1", s."Code", s."CompletionCriteria", s."Description", s."IsRequired0", s."Name", s."OwnerDepartmentHint", s."SortOrder0", s."TemplateVersionId0"
+      FROM form_templates AS f
+      LEFT JOIN (
+          SELECT t."Id", t."CreatedAtUtc", t."FormTemplateId", t."Notes", t."OutputDefinitionJson", t."Status", t."SubjectTemplate", t."SubjectVariablesJson", t."VersionNumber", t."WorkflowJson", t0."Id" AS "Id0", t0."FieldType", t0."IsRequired", t0."Key", t0."Label", t0."OptionsJson", t0."SortOrder", t0."TemplateVersionId", t1."Id" AS "Id1", t1."Code", t1."CompletionCriteria", t1."Description", t1."IsRequired" AS "IsRequired0", t1."Name", t1."OwnerDepartmentHint", t1."SortOrder" AS "SortOrder0", t1."TemplateVersionId" AS "TemplateVersionId0"
+          FROM template_versions AS t
+          LEFT JOIN template_fields AS t0 ON t."Id" = t0."TemplateVersionId"
+          LEFT JOIN template_topics AS t1 ON t."Id" = t1."TemplateVersionId"
+      ) AS s ON f."Id" = s."FormTemplateId"
+      ORDER BY f."Code", f."Id", s."VersionNumber" DESC, s."Id", s."Id0"
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__templateId_0='02390c24-6577-44f2-b5a4-e8e9600b9fa8'], CommandType='Text', CommandTimeout='30']
+      SELECT f0."Id", f0."Code", f0."CreatedAtUtc", f0."DefaultOutputTarget", f0."Description", f0."IsActive", f0."Name", s."Id", s."CreatedAtUtc", s."FormTemplateId", s."Notes", s."OutputDefinitionJson", s."Status", s."SubjectTemplate", s."SubjectVariablesJson", s."VersionNumber", s."WorkflowJson", s."Id0", s."FieldType", s."IsRequired", s."Key", s."Label", s."OptionsJson", s."SortOrder", s."TemplateVersionId", s."Id1", s."Code", s."CompletionCriteria", s."Description", s."IsRequired0", s."Name", s."OwnerDepartmentHint", s."SortOrder0", s."TemplateVersionId0"
+      FROM (
+          SELECT f."Id", f."Code", f."CreatedAtUtc", f."DefaultOutputTarget", f."Description", f."IsActive", f."Name"
+          FROM form_templates AS f
+          WHERE f."Id" = @__templateId_0
+          LIMIT 1
+      ) AS f0
+      LEFT JOIN (
+          SELECT t."Id", t."CreatedAtUtc", t."FormTemplateId", t."Notes", t."OutputDefinitionJson", t."Status", t."SubjectTemplate", t."SubjectVariablesJson", t."VersionNumber", t."WorkflowJson", t0."Id" AS "Id0", t0."FieldType", t0."IsRequired", t0."Key", t0."Label", t0."OptionsJson", t0."SortOrder", t0."TemplateVersionId", t1."Id" AS "Id1", t1."Code", t1."CompletionCriteria", t1."Description", t1."IsRequired" AS "IsRequired0", t1."Name", t1."OwnerDepartmentHint", t1."SortOrder" AS "SortOrder0", t1."TemplateVersionId" AS "TemplateVersionId0"
+          FROM template_versions AS t
+          LEFT JOIN template_fields AS t0 ON t."Id" = t0."TemplateVersionId"
+          LEFT JOIN template_topics AS t1 ON t."Id" = t1."TemplateVersionId"
+      ) AS s ON f0."Id" = s."FormTemplateId"
+      ORDER BY f0."Id", s."VersionNumber" DESC, s."Id", s."Id0"
+info: System.Net.Http.HttpClient.ai.LogicalHandler[100]
+      Start processing HTTP request POST http://aigateway.fitipower.inc/v1/chat/completions
+info: System.Net.Http.HttpClient.ai.ClientHandler[100]
+      Sending HTTP request POST http://aigateway.fitipower.inc/v1/chat/completions
+info: System.Net.Http.HttpClient.ai.ClientHandler[101]
+      Received HTTP response headers after 10420.0165ms - 200
+info: System.Net.Http.HttpClient.ai.LogicalHandler[101]
+      End processing HTTP request after 10428.3692ms - 200
+info: ConsensusFlow.Api.Modules.Templates.HttpTemplateAiService[0]
+      [HttpTemplateAI] 回應長度 771 chars
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__templateId_0='02390c24-6577-44f2-b5a4-e8e9600b9fa8'], CommandType='Text', CommandTimeout='30']
+      SELECT f."Id", f."Code", f."CreatedAtUtc", f."DefaultOutputTarget", f."Description", f."IsActive", f."Name"
+      FROM form_templates AS f
+      WHERE f."Id" = @__templateId_0
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (9ms) [Parameters=[@p0='903a3026-be53-48af-ba6f-179942d0f1b0', @p1='system' (Nullable = false), @p2='1', @p3=NULL (DbType = Guid), @p4='更新範本基本資訊 AAA' (Nullable = false), @p5='template.updated' (Nullable = false), @p6='2026-05-12T03:21:46.8471833+00:00' (DbType = DateTime), @p7=NULL, @p9='02390c24-6577-44f2-b5a4-e8e9600b9fa8', @p8='包含料號基本資訊的跨部門討論範本' (Nullable = false)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO audit_entries ("Id", "ActorName", "ActorType", "CaseId", "Description", "EventType", "OccurredAtUtc", "PayloadJson")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7);
+      UPDATE form_templates SET "Description" = @p8
+      WHERE "Id" = @p9;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__templateId_0='02390c24-6577-44f2-b5a4-e8e9600b9fa8'], CommandType='Text', CommandTimeout='30']
+      SELECT f0."Id", f0."Code", f0."CreatedAtUtc", f0."DefaultOutputTarget", f0."Description", f0."IsActive", f0."Name", s."Id", s."CreatedAtUtc", s."FormTemplateId", s."Notes", s."OutputDefinitionJson", s."Status", s."SubjectTemplate", s."SubjectVariablesJson", s."VersionNumber", s."WorkflowJson", s."Id0", s."FieldType", s."IsRequired", s."Key", s."Label", s."OptionsJson", s."SortOrder", s."TemplateVersionId", s."Id1", s."Code", s."CompletionCriteria", s."Description", s."IsRequired0", s."Name", s."OwnerDepartmentHint", s."SortOrder0", s."TemplateVersionId0"
+      FROM (
+          SELECT f."Id", f."Code", f."CreatedAtUtc", f."DefaultOutputTarget", f."Description", f."IsActive", f."Name"
+          FROM form_templates AS f
+          WHERE f."Id" = @__templateId_0
+          LIMIT 1
+      ) AS f0
+      LEFT JOIN (
+          SELECT t."Id", t."CreatedAtUtc", t."FormTemplateId", t."Notes", t."OutputDefinitionJson", t."Status", t."SubjectTemplate", t."SubjectVariablesJson", t."VersionNumber", t."WorkflowJson", t0."Id" AS "Id0", t0."FieldType", t0."IsRequired", t0."Key", t0."Label", t0."OptionsJson", t0."SortOrder", t0."TemplateVersionId", t1."Id" AS "Id1", t1."Code", t1."CompletionCriteria", t1."Description", t1."IsRequired" AS "IsRequired0", t1."Name", t1."OwnerDepartmentHint", t1."SortOrder" AS "SortOrder0", t1."TemplateVersionId" AS "TemplateVersionId0"
+          FROM template_versions AS t
+          LEFT JOIN template_fields AS t0 ON t."Id" = t0."TemplateVersionId"
+          LEFT JOIN template_topics AS t1 ON t."Id" = t1."TemplateVersionId"
+      ) AS s ON f0."Id" = s."FormTemplateId"
+      ORDER BY f0."Id", s."VersionNumber" DESC, s."Id", s."Id0"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__versionId_0='4532785c-7096-43a1-a75a-a32c98f9fa1c', @__templateId_1='02390c24-6577-44f2-b5a4-e8e9600b9fa8'], CommandType='Text', CommandTimeout='30']
+      SELECT t."Id", t."CreatedAtUtc", t."FormTemplateId", t."Notes", t."OutputDefinitionJson", t."Status", t."SubjectTemplate", t."SubjectVariablesJson", t."VersionNumber", t."WorkflowJson"
+      FROM template_versions AS t
+      WHERE t."Id" = @__versionId_0 AND t."FormTemplateId" = @__templateId_1
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__versionId_0='4532785c-7096-43a1-a75a-a32c98f9fa1c'], CommandType='Text', CommandTimeout='30']
+      DELETE FROM template_fields AS t
+      WHERE t."TemplateVersionId" = @__versionId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__versionId_0='4532785c-7096-43a1-a75a-a32c98f9fa1c'], CommandType='Text', CommandTimeout='30']
+      DELETE FROM template_topics AS t
+      WHERE t."TemplateVersionId" = @__versionId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (4ms) [Parameters=[@p0='5fa2bee6-6beb-4009-a3d0-39204f0a18ae', @p1='system' (Nullable = false), @p2='1', @p3=NULL (DbType = Guid), @p4='原地更新範本版本 v1' (Nullable = false), @p5='template.version.updated' (Nullable = false), @p6='2026-05-12T03:21:47.0230294+00:00' (DbType = DateTime), @p7=NULL, @p8='496348b3-e36c-4c95-8025-e241e6d5a8e5', @p9='0', @p10='True', @p11='partName' (Nullable = false), @p12='料號名稱' (Nullable = false), @p13=NULL, @p14='2', @p15='4532785c-7096-43a1-a75a-a32c98f9fa1c', @p16='61a13610-c4d3-4e51-9d32-0fefa4c5cb84', @p17='0', @p18='True', @p19='partNumber' (Nullable = false), @p20='料號' (Nullable = false), @p21=NULL, @p22='1', @p23='4532785c-7096-43a1-a75a-a32c98f9fa1c', @p24='7ff4fe29-7b53-4465-831d-afa7e5bddd88', @p25='1', @p26='False', @p27='partSpecification' (Nullable = false), @p28='料號規格描述' (Nullable = false), @p29=NULL, @p30='3', @p31='4532785c-7096-43a1-a75a-a32c98f9fa1c', @p33='4532785c-7096-43a1-a75a-a32c98f9fa1c', @p32='{}' (Nullable = false)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO audit_entries ("Id", "ActorName", "ActorType", "CaseId", "Description", "EventType", "OccurredAtUtc", "PayloadJson")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7);
+      INSERT INTO template_fields ("Id", "FieldType", "IsRequired", "Key", "Label", "OptionsJson", "SortOrder", "TemplateVersionId")
+      VALUES (@p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15);
+      INSERT INTO template_fields ("Id", "FieldType", "IsRequired", "Key", "Label", "OptionsJson", "SortOrder", "TemplateVersionId")
+      VALUES (@p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23);
+      INSERT INTO template_fields ("Id", "FieldType", "IsRequired", "Key", "Label", "OptionsJson", "SortOrder", "TemplateVersionId")
+      VALUES (@p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31);
+      UPDATE template_versions SET "SubjectVariablesJson" = @p32
+      WHERE "Id" = @p33;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT f."Id", f."Code", f."CreatedAtUtc", f."DefaultOutputTarget", f."Description", f."IsActive", f."Name", s."Id", s."CreatedAtUtc", s."FormTemplateId", s."Notes", s."OutputDefinitionJson", s."Status", s."SubjectTemplate", s."SubjectVariablesJson", s."VersionNumber", s."WorkflowJson", s."Id0", s."FieldType", s."IsRequired", s."Key", s."Label", s."OptionsJson", s."SortOrder", s."TemplateVersionId", s."Id1", s."Code", s."CompletionCriteria", s."Description", s."IsRequired0", s."Name", s."OwnerDepartmentHint", s."SortOrder0", s."TemplateVersionId0"
+      FROM form_templates AS f
+      LEFT JOIN (
+          SELECT t."Id", t."CreatedAtUtc", t."FormTemplateId", t."Notes", t."OutputDefinitionJson", t."Status", t."SubjectTemplate", t."SubjectVariablesJson", t."VersionNumber", t."WorkflowJson", t0."Id" AS "Id0", t0."FieldType", t0."IsRequired", t0."Key", t0."Label", t0."OptionsJson", t0."SortOrder", t0."TemplateVersionId", t1."Id" AS "Id1", t1."Code", t1."CompletionCriteria", t1."Description", t1."IsRequired" AS "IsRequired0", t1."Name", t1."OwnerDepartmentHint", t1."SortOrder" AS "SortOrder0", t1."TemplateVersionId" AS "TemplateVersionId0"
+          FROM template_versions AS t
+          LEFT JOIN template_fields AS t0 ON t."Id" = t0."TemplateVersionId"
+          LEFT JOIN template_topics AS t1 ON t."Id" = t1."TemplateVersionId"
+      ) AS s ON f."Id" = s."FormTemplateId"
+      ORDER BY f."Code", f."Id", s."VersionNumber" DESC, s."Id", s."Id0"

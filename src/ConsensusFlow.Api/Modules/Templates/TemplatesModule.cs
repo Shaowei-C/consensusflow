@@ -40,6 +40,10 @@ public sealed class TemplateVersion
     public TemplateVersionStatus Status { get; set; }
     public string Notes { get; set; } = string.Empty;
     public string OutputDefinitionJson { get; set; } = string.Empty;
+    public string WorkflowJson { get; set; } = string.Empty;
+    public string SubjectTemplate { get; set; } = string.Empty;
+    public string SubjectVariablesJson { get; set; } = string.Empty;
+    public Guid? DefaultWorkflowTemplateId { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public FormTemplate? FormTemplate { get; set; }
     public ICollection<TemplateField> Fields { get; set; } = new List<TemplateField>();
@@ -59,6 +63,15 @@ public sealed class TemplateField
     public TemplateVersion? TemplateVersion { get; set; }
 }
 
+public sealed class WorkflowTemplate
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string WorkflowJson { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+}
+
 public sealed class TemplateTopic
 {
     public Guid Id { get; set; }
@@ -70,18 +83,30 @@ public sealed class TemplateTopic
     public string CompletionCriteria { get; set; } = string.Empty;
     public bool IsRequired { get; set; }
     public int SortOrder { get; set; }
+    
+    // Workflow Integration
+    public Guid? WorkflowTemplateId { get; set; }
+    public string? WorkflowJson { get; set; }
+    
+    // AI & Automation
+    public string? AiInstructions { get; set; }
+    public string? TriggersJson { get; set; }
+    
     public TemplateVersion? TemplateVersion { get; set; }
 }
 
 public sealed record TemplateFieldContract(Guid Id, string Key, string Label, TemplateFieldType FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string> Options);
-public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder);
-public sealed record TemplateVersionContract(Guid Id, int VersionNumber, TemplateVersionStatus Status, string Notes, string OutputDefinitionJson, DateTimeOffset CreatedAtUtc, IReadOnlyCollection<TemplateFieldContract> Fields, IReadOnlyCollection<TemplateTopicContract> Topics);
+public sealed record TemplateTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder, Guid? WorkflowTemplateId, string? WorkflowJson, string? AiInstructions, string? TriggersJson);
+public sealed record TemplateVersionContract(Guid Id, int VersionNumber, TemplateVersionStatus Status, string Notes, string OutputDefinitionJson, string WorkflowJson, Guid? DefaultWorkflowTemplateId, string SubjectTemplate, string SubjectVariablesJson, DateTimeOffset CreatedAtUtc, IReadOnlyCollection<TemplateFieldContract> Fields, IReadOnlyCollection<TemplateTopicContract> Topics);
 public sealed record TemplateSummaryContract(Guid Id, string Code, string Name, string Description, string DefaultOutputTarget, bool IsActive, int VersionCount, TemplateVersionContract? CurrentVersion);
 public sealed record TemplateFieldInput(string Key, string Label, TemplateFieldType FieldType, bool IsRequired, int SortOrder, IReadOnlyCollection<string>? Options);
-public sealed record TemplateTopicInput(string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder);
-public sealed record CreateTemplateRequest(string Code, string Name, string Description, string DefaultOutputTarget, string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
-public sealed record CreateTemplateVersionRequest(string Notes, string OutputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
+public sealed record TemplateTopicInput(string Code, string Name, string Description, string OwnerDepartmentHint, string CompletionCriteria, bool IsRequired, int SortOrder, Guid? WorkflowTemplateId, string? WorkflowJson, string? AiInstructions, string? TriggersJson);
+public sealed record CreateTemplateRequest(string Code, string Name, string Description, string DefaultOutputTarget, string Notes, string OutputDefinitionJson, string WorkflowJson, Guid? DefaultWorkflowTemplateId, string SubjectTemplate, string SubjectVariablesJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
+public sealed record CreateTemplateVersionRequest(string Notes, string OutputDefinitionJson, string WorkflowJson, Guid? DefaultWorkflowTemplateId, string SubjectTemplate, string SubjectVariablesJson, IReadOnlyCollection<TemplateFieldInput> Fields, IReadOnlyCollection<TemplateTopicInput> Topics);
 public sealed record PatchTemplateRequest(string Name, string Description, string DefaultOutputTarget);
+
+public sealed record WorkflowTemplateContract(Guid Id, string Name, string WorkflowJson, bool IsActive, DateTimeOffset CreatedAtUtc);
+public sealed record CreateWorkflowTemplateRequest(string Name, string WorkflowJson);
 
 public static class TemplateModule
 {
@@ -98,6 +123,28 @@ public static class TemplateModule
     public static IEndpointRouteBuilder MapTemplateEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/templates").WithTags("Templates");
+        var workflowGroup = app.MapGroup("/api/workflow-templates").WithTags("Workflow Templates");
+
+        workflowGroup.MapGet("/", async (ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var items = await db.WorkflowTemplates.OrderBy(x => x.Name).ToListAsync(cancellationToken);
+            return Results.Ok(items.Select(x => new WorkflowTemplateContract(x.Id, x.Name, x.WorkflowJson, x.IsActive, x.CreatedAtUtc)));
+        });
+
+        workflowGroup.MapPost("/", async (CreateWorkflowTemplateRequest request, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var wt = new WorkflowTemplate
+            {
+                Id = Guid.NewGuid(),
+                Name = request.Name.Trim(),
+                WorkflowJson = request.WorkflowJson.Trim(),
+                IsActive = true,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+            db.WorkflowTemplates.Add(wt);
+            await db.SaveChangesAsync(cancellationToken);
+            return Results.Created($"/api/workflow-templates/{wt.Id}", new WorkflowTemplateContract(wt.Id, wt.Name, wt.WorkflowJson, wt.IsActive, wt.CreatedAtUtc));
+        });
 
         group.MapGet("/", async (ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
         {
@@ -134,15 +181,15 @@ public static class TemplateModule
         var template = new FormTemplate
             {
                 Id = Guid.NewGuid(),
-                Code = request.Code.Trim(),
-                Name = request.Name.Trim(),
-                Description = request.Description.Trim(),
-                DefaultOutputTarget = request.DefaultOutputTarget.Trim(),
+                Code = (request.Code ?? "").Trim(),
+                Name = (request.Name ?? "").Trim(),
+                Description = (request.Description ?? "").Trim(),
+                DefaultOutputTarget = (request.DefaultOutputTarget ?? "").Trim(),
                 IsActive = true,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             };
 
-            var version = BuildVersion(template.Id, 1, request.Notes, request.OutputDefinitionJson, request.Fields, request.Topics);
+            var version = BuildVersion(template.Id, 1, request.Notes, request.OutputDefinitionJson, request.WorkflowJson, request.DefaultWorkflowTemplateId, request.SubjectTemplate, request.SubjectVariablesJson, request.Fields, request.Topics);
             template.Versions.Add(version);
             db.FormTemplates.Add(template);
             db.AddCaseAudit(null, "template.created", AuditActorType.System, "system", $"建立範本 {template.Code}", new { template.Code, version.VersionNumber });
@@ -160,7 +207,7 @@ public static class TemplateModule
             }
 
             var nextVersion = (template.Versions.Max(x => (int?)x.VersionNumber) ?? 0) + 1;
-            var version = BuildVersion(templateId, nextVersion, request.Notes, request.OutputDefinitionJson, request.Fields, request.Topics);
+            var version = BuildVersion(templateId, nextVersion, request.Notes, request.OutputDefinitionJson, request.WorkflowJson, request.DefaultWorkflowTemplateId, request.SubjectTemplate, request.SubjectVariablesJson, request.Fields, request.Topics);
             template.Versions.Add(version);
             db.AddCaseAudit(null, "template.version.created", AuditActorType.System, "system", $"新增範本版本 {template.Code} v{nextVersion}");
             await db.SaveChangesAsync(cancellationToken);
@@ -182,7 +229,12 @@ public static class TemplateModule
             await db.TemplateFields.Where(f => f.TemplateVersionId == versionId).ExecuteDeleteAsync(cancellationToken);
             await db.TemplateTopics.Where(t => t.TemplateVersionId == versionId).ExecuteDeleteAsync(cancellationToken);
 
-            version.Notes = request.Notes.Trim();
+            version.Notes = (request.Notes ?? "").Trim();
+            version.OutputDefinitionJson = (request.OutputDefinitionJson ?? "{}").Trim();
+            version.WorkflowJson = (request.WorkflowJson ?? "{\"nodes\":[],\"edges\":[]}").Trim();
+            version.DefaultWorkflowTemplateId = request.DefaultWorkflowTemplateId;
+            version.SubjectTemplate = (request.SubjectTemplate ?? "").Trim();
+            version.SubjectVariablesJson = (request.SubjectVariablesJson ?? "{}").Trim();
 
             int fieldOrder = 0;
             foreach (var f in request.Fields.OrderBy(x => x.SortOrder))
@@ -192,8 +244,8 @@ public static class TemplateModule
                 {
                     Id = Guid.NewGuid(),
                     TemplateVersionId = versionId,
-                    Key = f.Key.Trim(),
-                    Label = f.Label.Trim(),
+                    Key = (f.Key ?? "").Trim(),
+                    Label = (f.Label ?? "").Trim(),
                     FieldType = f.FieldType,
                     IsRequired = f.IsRequired,
                     SortOrder = f.SortOrder > 0 ? f.SortOrder : fieldOrder,
@@ -215,7 +267,11 @@ public static class TemplateModule
                     OwnerDepartmentHint = t.OwnerDepartmentHint.Trim(),
                     CompletionCriteria = t.CompletionCriteria.Trim(),
                     IsRequired = t.IsRequired,
-                    SortOrder = t.SortOrder > 0 ? t.SortOrder : topicOrder
+                    SortOrder = t.SortOrder > 0 ? t.SortOrder : topicOrder,
+                    WorkflowTemplateId = t.WorkflowTemplateId,
+                    WorkflowJson = t.WorkflowJson,
+                    AiInstructions = t.AiInstructions,
+                    TriggersJson = t.TriggersJson
                 });
             }
 
@@ -292,10 +348,20 @@ public static class TemplateModule
             }
         });
 
+        group.MapGet("/{templateId:guid}/versions/{versionId:guid}", async (Guid templateId, Guid versionId, ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var version = await db.TemplateVersions
+                .Include(x => x.Fields)
+                .Include(x => x.Topics)
+                .FirstOrDefaultAsync(x => x.FormTemplateId == templateId && x.Id == versionId, cancellationToken);
+
+            return version is null ? Results.NotFound() : Results.Ok(MapVersion(version));
+        });
+
         return app;
     }
 
-    private static TemplateVersion BuildVersion(Guid templateId, int versionNumber, string notes, string outputDefinitionJson, IReadOnlyCollection<TemplateFieldInput> fields, IReadOnlyCollection<TemplateTopicInput> topics)
+    private static TemplateVersion BuildVersion(Guid templateId, int versionNumber, string notes, string outputDefinitionJson, string workflowJson, Guid? defaultWorkflowTemplateId, string subjectTemplate, string subjectVariablesJson, IReadOnlyCollection<TemplateFieldInput> fields, IReadOnlyCollection<TemplateTopicInput> topics)
     {
         var version = new TemplateVersion
         {
@@ -303,8 +369,12 @@ public static class TemplateModule
             FormTemplateId = templateId,
             VersionNumber = versionNumber,
             Status = TemplateVersionStatus.Published,
-            Notes = notes.Trim(),
+            Notes = (notes ?? "").Trim(),
             OutputDefinitionJson = outputDefinitionJson,
+            WorkflowJson = string.IsNullOrWhiteSpace(workflowJson) ? "{\"nodes\":[],\"edges\":[]}" : workflowJson.Trim(),
+            DefaultWorkflowTemplateId = defaultWorkflowTemplateId,
+            SubjectTemplate = subjectTemplate?.Trim() ?? "",
+            SubjectVariablesJson = subjectVariablesJson?.Trim() ?? "",
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
 
@@ -335,7 +405,11 @@ public static class TemplateModule
                 OwnerDepartmentHint = topic.OwnerDepartmentHint.Trim(),
                 CompletionCriteria = topic.CompletionCriteria.Trim(),
                 IsRequired = topic.IsRequired,
-                SortOrder = topic.SortOrder
+                SortOrder = topic.SortOrder,
+                WorkflowTemplateId = topic.WorkflowTemplateId,
+                WorkflowJson = topic.WorkflowJson,
+                AiInstructions = topic.AiInstructions,
+                TriggersJson = topic.TriggersJson
             });
         }
 
@@ -363,6 +437,10 @@ public static class TemplateModule
             version.Status,
             version.Notes,
             version.OutputDefinitionJson,
+            version.WorkflowJson,
+            version.DefaultWorkflowTemplateId,
+            version.SubjectTemplate,
+            version.SubjectVariablesJson,
             version.CreatedAtUtc,
             version.Fields.OrderBy(x => x.SortOrder).Select(field => new TemplateFieldContract(
                 field.Id,
@@ -380,5 +458,9 @@ public static class TemplateModule
                 topic.OwnerDepartmentHint,
                 topic.CompletionCriteria,
                 topic.IsRequired,
-                topic.SortOrder)).ToList());
+                topic.SortOrder,
+                topic.WorkflowTemplateId,
+                topic.WorkflowJson,
+                topic.AiInstructions,
+                topic.TriggersJson)).ToList());
 }

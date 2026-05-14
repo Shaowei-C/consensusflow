@@ -274,6 +274,29 @@ AI 週期性或手動觸發議題檢核（偵測：已確認 / 待確認 / 衝�
 
 ---
 
+## 13. 2026-05-12 流程設計器與 AI 代理架構升級
+
+### 技術決策：重啟 React 用於複雜設計器
+雖然 Portal (MVC) 負責大部分頁面，但 **流程設計器 (Workflow Designer)** 需求日益複雜，最終決定使用 **React + React Flow** 實作設計器，並以 `<iframe>` 嵌入 Portal。
+
+### 核心變更
+- **資料模型擴充**：
+    - 新增 `WorkflowTemplate`：支援流程重用。
+    - `TemplateTopic` 增加 `AiInstructions` (Prompt) 與 `TriggersJson` (API/通知觸發)。
+    - 支援工作流節點與範本欄位的連結 (Field Mapping)。
+- **AI 代理與自動化 (n8n)**：
+    - 採用 n8n 作為整合膠水，串接 ZOOM API 與 AI Agent。
+    - 實作「分析型 Agent」，根據管理員在範本中定義的 Prompt 進行進度判斷與追催。
+
+### 目前開發階段
+- **Phase 1: Backend Data Model Expansion** — [DONE]
+- **Phase 2: Frontend UI Upgrade (Prompts & Triggers)** — [IN PROGRESS]
+- **Phase 3: CaseAiService & n8n Integration** — [PENDING]
+
+*最後更新：2026-05-12（重啟 React 設計器，導入 AI 指令與流程範本）*
+
+---
+
 ## 13. 2026-04-01 Mock Toggle 與 AI 服務補強記錄
 
 **分支：** `vex/omx-bootstrap`

@@ -25,4 +25,10 @@ public class HomeController(IHttpClientFactory httpClientFactory) : Controller
         }
         return View(vm);
     }
+
+    public IActionResult Docs()
+    {
+        ViewData["NavActive"] = "Docs";
+        return View();
+    }
 }

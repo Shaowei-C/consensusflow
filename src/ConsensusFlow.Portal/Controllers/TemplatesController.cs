@@ -8,10 +8,12 @@ namespace ConsensusFlow.Portal.Controllers;
 
 [Auth2(checkPrivilege: false)]
 [Route("templates")]
-public class TemplatesController(IHttpClientFactory httpClientFactory) : Controller
+public class TemplatesController(IHttpClientFactory httpClientFactory, IConfiguration configuration) : Controller
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
     private HttpClient Api => httpClientFactory.CreateClient("ApiClient");
+    private string FlowDesignerBaseUrl => configuration["FlowDesigner:BaseUrl"] ?? "http://localhost:5173";
+    private string FlowDesignerApiBaseUrl => configuration["ApiClient:BaseUrl"] ?? "http://localhost:5123";
 
     // API 回傳的 FieldType 是字串（enum），對應回整數供表單使用
     private static int MapFieldTypeToInt(string fieldType) => fieldType switch
@@ -24,11 +26,16 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
         _ => 0
     };
 
-    // OptionsRaw（逗號分隔）→ string[]，空值回傳 null
     private static string[]? ParseOptions(string? raw) =>
         string.IsNullOrWhiteSpace(raw)
             ? null
             : raw.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+
+    private async Task<List<WorkflowTemplateContract>> FetchWorkflowTemplatesAsync()
+    {
+        try { return await Api.GetFromJsonAsync<List<WorkflowTemplateContract>>("/api/workflow-templates", JsonOpts) ?? []; }
+        catch { return []; }
+    }
 
     // GET /templates/{id}/versions
     [HttpGet("{id:guid}/versions")]
@@ -121,6 +128,8 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
         {
             TemplateId = id,
             CurrentVersionId = v?.Id ?? Guid.Empty,
+            FlowDesignerBaseUrl = FlowDesignerBaseUrl,
+            FlowDesignerApiBaseUrl = FlowDesignerApiBaseUrl,
             Form = new EditTemplateFormModel
             {
                 Name = template.Name,
@@ -138,15 +147,20 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                 }).ToList() ?? [],
                 Topics = v?.Topics.OrderBy(t => t.SortOrder).Select(t => new CreateTemplateTopicInput
                 {
+                    Id = t.Id,
                     Code = t.Code,
                     Name = t.Name,
                     Description = t.Description,
                     OwnerDepartmentHint = t.OwnerDepartmentHint,
                     CompletionCriteria = t.CompletionCriteria,
                     IsRequired = t.IsRequired,
-                    SortOrder = t.SortOrder
+                    SortOrder = t.SortOrder,
+                    WorkflowTemplateId = t.WorkflowTemplateId,
+                    AiInstructions = t.AiInstructions,
+                    TriggersJson = t.TriggersJson
                 }).ToList() ?? []
-            }
+            },
+            WorkflowTemplates = await FetchWorkflowTemplatesAsync()
         };
         return View(vm);
     }
@@ -163,7 +177,15 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             TemplateSummaryContract? t = null;
             try { t = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
             catch { }
-            return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = t?.CurrentVersion?.Id ?? Guid.Empty, Form = form });
+            return View(new EditTemplateViewModel
+            {
+                TemplateId = id,
+                CurrentVersionId = t?.CurrentVersion?.Id ?? Guid.Empty,
+                FlowDesignerBaseUrl = FlowDesignerBaseUrl,
+                FlowDesignerApiBaseUrl = FlowDesignerApiBaseUrl,
+                Form = form,
+                WorkflowTemplates = await FetchWorkflowTemplatesAsync()
+            });
         }
 
         try
@@ -179,14 +201,33 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             if (!patchResp.IsSuccessStatusCode)
             {
                 ModelState.AddModelError(string.Empty, $"更新基本資訊失敗：{await patchResp.Content.ReadAsStringAsync()}");
-                return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = Guid.Empty, Form = form });
+                return View(new EditTemplateViewModel
+                {
+                    TemplateId = id,
+                    CurrentVersionId = Guid.Empty,
+                    FlowDesignerBaseUrl = FlowDesignerBaseUrl,
+                    FlowDesignerApiBaseUrl = FlowDesignerApiBaseUrl,
+                    Form = form,
+                    WorkflowTemplates = await FetchWorkflowTemplatesAsync()
+                });
             }
+
+            // 取得現行版本以保留 WorkflowJson
+            TemplateSummaryContract? current = null;
+            try { current = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
+            catch { }
+
+            var currentWorkflowJson = current?.CurrentVersion?.WorkflowJson ?? "{\"nodes\":[],\"edges\":[]}";
 
             // 依 SaveMode 決定如何處理版本
             var versionPayload = new
             {
                 notes = form.Notes ?? string.Empty,
                 outputDefinitionJson = "{}",
+                workflowJson = currentWorkflowJson,
+                defaultWorkflowTemplateId = form.DefaultWorkflowTemplateId,
+                subjectTemplate = "",
+                subjectVariablesJson = "{}",
                 fields = form.Fields.Select((f, i) => new
                 {
                     key = f.Key,
@@ -196,15 +237,23 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                     sortOrder = f.SortOrder > 0 ? f.SortOrder : i + 1,
                     options = (IReadOnlyCollection<string>?)ParseOptions(f.OptionsRaw)
                 }).ToList(),
-                topics = form.Topics.Select((t, i) => new
+                topics = form.Topics.Select((t, i) => 
                 {
-                    code = t.Code,
-                    name = t.Name,
-                    description = t.Description ?? string.Empty,
-                    ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
-                    completionCriteria = t.CompletionCriteria ?? string.Empty,
-                    isRequired = t.IsRequired,
-                    sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1
+                    var existingTopic = current?.CurrentVersion?.Topics?.FirstOrDefault(et => et.Code == t.Code);
+                    return new
+                    {
+                        code = t.Code,
+                        name = t.Name,
+                        description = t.Description ?? string.Empty,
+                        ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
+                        completionCriteria = t.CompletionCriteria ?? string.Empty,
+                        isRequired = t.IsRequired,
+                        sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1,
+                        workflowTemplateId = t.WorkflowTemplateId,
+                        workflowJson = existingTopic?.WorkflowJson,
+                        aiInstructions = t.AiInstructions ?? string.Empty,
+                        triggersJson = t.TriggersJson ?? string.Empty
+                    };
                 }).ToList()
             };
 
@@ -215,11 +264,6 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             }
             else
             {
-                // EditInPlace：取得現行版本 ID 後呼叫 PUT
-                TemplateSummaryContract? current = null;
-                try { current = await Api.GetFromJsonAsync<TemplateSummaryContract>($"/api/templates/{id}", JsonOpts); }
-                catch { }
-
                 var currentVersionId = current?.CurrentVersion?.Id;
                 if (currentVersionId is null)
                 {
@@ -235,7 +279,15 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             if (!versionResp.IsSuccessStatusCode)
             {
                 ModelState.AddModelError(string.Empty, $"更新版本失敗：{await versionResp.Content.ReadAsStringAsync()}");
-                return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = Guid.Empty, Form = form });
+                return View(new EditTemplateViewModel
+                {
+                    TemplateId = id,
+                    CurrentVersionId = Guid.Empty,
+                    FlowDesignerBaseUrl = FlowDesignerBaseUrl,
+                    FlowDesignerApiBaseUrl = FlowDesignerApiBaseUrl,
+                    Form = form,
+                    WorkflowTemplates = await FetchWorkflowTemplatesAsync()
+                });
             }
 
             return RedirectToAction(nameof(Index), new { selected = id });
@@ -245,7 +297,15 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             ModelState.AddModelError(string.Empty, $"API 錯誤：{ex.Message}");
         }
 
-        return View(new EditTemplateViewModel { TemplateId = id, CurrentVersionId = Guid.Empty, Form = form });
+        return View(new EditTemplateViewModel
+        {
+            TemplateId = id,
+            CurrentVersionId = Guid.Empty,
+            FlowDesignerBaseUrl = FlowDesignerBaseUrl,
+            FlowDesignerApiBaseUrl = FlowDesignerApiBaseUrl,
+            Form = form,
+            WorkflowTemplates = await FetchWorkflowTemplatesAsync()
+        });
     }
 
     // POST /templates/{id}/delete
@@ -267,7 +327,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
 
     // GET /templates/create
     [HttpGet("create")]
-    public IActionResult Create() => View(new CreateTemplateViewModel());
+    public async Task<IActionResult> Create() => View(new CreateTemplateViewModel { WorkflowTemplates = await FetchWorkflowTemplatesAsync() });
 
     // POST /templates/create
     [HttpPost("create")]
@@ -279,7 +339,7 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             ModelState.AddModelError(nameof(form.Name), "名稱為必填");
 
         if (!ModelState.IsValid)
-            return View(new CreateTemplateViewModel { Form = form });
+            return View(new CreateTemplateViewModel { Form = form, WorkflowTemplates = await FetchWorkflowTemplatesAsync() });
 
         var payload = new
         {
@@ -289,6 +349,10 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             defaultOutputTarget = form.DefaultOutputTarget ?? string.Empty,
             notes = form.Notes ?? string.Empty,
             outputDefinitionJson = "{}",
+            workflowJson = "{\"nodes\":[],\"edges\":[]}",
+            defaultWorkflowTemplateId = form.DefaultWorkflowTemplateId,
+            subjectTemplate = "",
+            subjectVariablesJson = "{}",
             fields = form.Fields.Select((f, i) => new
             {
                 key = f.Key,
@@ -306,7 +370,11 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
                 ownerDepartmentHint = t.OwnerDepartmentHint ?? string.Empty,
                 completionCriteria = t.CompletionCriteria ?? string.Empty,
                 isRequired = t.IsRequired,
-                sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1
+                sortOrder = t.SortOrder > 0 ? t.SortOrder : i + 1,
+                workflowTemplateId = t.WorkflowTemplateId,
+                workflowJson = (string?)null,
+                aiInstructions = t.AiInstructions ?? string.Empty,
+                triggersJson = t.TriggersJson ?? string.Empty
             }).ToList()
         };
 
@@ -328,6 +396,6 @@ public class TemplatesController(IHttpClientFactory httpClientFactory) : Control
             ModelState.AddModelError(string.Empty, $"API 錯誤：{ex.Message}");
         }
 
-        return View(new CreateTemplateViewModel { Form = form });
+        return View(new CreateTemplateViewModel { Form = form, WorkflowTemplates = await FetchWorkflowTemplatesAsync() });
     }
 }

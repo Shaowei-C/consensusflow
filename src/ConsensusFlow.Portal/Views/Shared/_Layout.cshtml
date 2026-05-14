@@ -33,7 +33,10 @@
     <a href="/cases" class="nav-item @(ViewData["NavActive"] as string == "CasesFinalOutput" ? "active" : "")"><span class="icon">✓</span>最終輸出／結案</a>
     <div class="sidebar-section">設定</div>
     <a href="/templates" class="nav-item @(ViewData["NavActive"] as string == "Templates" ? "active" : "")"><span class="icon">⊞</span>表單範本管理</a>
+    <a href="/workflow" class="nav-item @(ViewData["NavActive"] as string == "Workflow" ? "active" : "")"><span class="icon">☊</span>流程範本設計</a>
     <a href="/integrations" class="nav-item @(ViewData["NavActive"] as string == "Integrations" ? "active" : "")"><span class="icon">⊙</span>群組整合狀態</a>
+    <div class="sidebar-section">資源</div>
+    <a href="/Home/Docs" class="nav-item @(ViewData["NavActive"] as string == "Docs" ? "active" : "")"><span class="icon">ℹ</span>系統架構說明</a>
     <div class="sidebar-footer">
       <div class="avatar-sm">@currentUser.Substring(0, Math.Min(1, currentUser.Length)).ToUpper()</div>
       <div>

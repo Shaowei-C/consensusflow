@@ -25,7 +25,9 @@ public sealed record TemplateDraftTopicData(
     [property: JsonPropertyName("description")] string Description,
     [property: JsonPropertyName("ownerDepartmentHint")] string OwnerDepartmentHint,
     [property: JsonPropertyName("isRequired")] bool IsRequired,
-    [property: JsonPropertyName("sortOrder")] int SortOrder);
+    [property: JsonPropertyName("sortOrder")] int SortOrder,
+    [property: JsonPropertyName("aiInstructions")] string? AiInstructions = null,
+    [property: JsonPropertyName("triggersJson")] string? TriggersJson = null);
 
 public sealed record TemplateDraftData(
     [property: JsonPropertyName("code")] string Code,
@@ -122,7 +124,16 @@ public sealed class HttpTemplateAiService(
             {"key": "camelCase鍵名", "label": "顯示名稱", "fieldType": 0, "isRequired": true, "sortOrder": 1}
           ],
           "topics": [
-            {"code": "大寫_蛇底線", "name": "議題名稱", "description": "討論重點", "ownerDepartmentHint": "負責部門", "isRequired": true, "sortOrder": 1}
+            {
+              "code": "大寫_蛇底線", 
+              "name": "議題名稱", 
+              "description": "討論重點", 
+              "ownerDepartmentHint": "負責部門", 
+              "isRequired": true, 
+              "sortOrder": 1,
+              "aiInstructions": "給 AI 的監控與追催指令 (Prompt)",
+              "triggersJson": "事件觸發定義 (JSON 格式，選填)"
+            }
           ]
         }
         ```

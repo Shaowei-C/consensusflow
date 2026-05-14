@@ -138,6 +138,9 @@ public sealed class CaseTopic
     public TopicConfirmationSource? ConfirmationSource { get; set; }
     public string? ConfirmedBy { get; set; }
     public DateTimeOffset? ConfirmedAtUtc { get; set; }
+    public string? WorkflowStateJson { get; set; } // JSON of node execution status
+    public string? CurrentStageId { get; set; }
+    public string? CurrentStageName { get; set; }
     public ConsensusCase? ConsensusCase { get; set; }
     public ICollection<CaseTopicOwner> Owners { get; set; } = new List<CaseTopicOwner>();
 }
@@ -194,7 +197,7 @@ public sealed record MockMessageIngestionRequest(string SenderName, string? Send
 public sealed record CaseFieldValueContract(string Key, string Label, string Value, int SortOrder);
 public sealed record CaseParticipantContract(Guid Id, string Name, string Department, string RoleTitle, string Responsibility, ParticipantRole ParticipantRole, ParticipantJoinStatus JoinStatus);
 public sealed record CaseTopicOwnerContract(string EmployeeId, string Name, string Department);
-public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, CaseTopicStatus Status, string? LastSummary, decimal? LastConfidence, TopicConfirmationSource? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc, IReadOnlyCollection<CaseTopicOwnerContract> Owners);
+public sealed record CaseTopicContract(Guid Id, string Code, string Name, string Description, string OwnerDepartmentHint, bool IsRequired, int SortOrder, CaseTopicStatus Status, string? LastSummary, decimal? LastConfidence, TopicConfirmationSource? ConfirmationSource, string? ConfirmedBy, DateTimeOffset? ConfirmedAtUtc, IReadOnlyCollection<CaseTopicOwnerContract> Owners, string? CurrentStageId, string? CurrentStageName);
 public sealed record DiscussionGroupContract(Guid Id, string Provider, string Name, string? ExternalGroupId, DiscussionGroupStatus Status, DateTimeOffset CreatedAtUtc, DateTimeOffset? ActivatedAtUtc, DateTimeOffset? DissolvedAtUtc);
 public sealed record GroupMessageContract(Guid Id, string ExternalMessageId, string SenderName, string? SenderDepartment, string Content, string? TopicCode, MessageType MessageType, bool IsAiGenerated, DateTimeOffset SentAtUtc);
 public sealed record CaseSummaryContract(Guid Id, string CaseNumber, string Title, CaseStatus Status, CasePriority Priority, DateOnly DueDate, int TopicCount, int ConfirmedTopicCount, string? DiscussionGroupName, bool ReadyToClose);
@@ -452,6 +455,20 @@ public static class CaseModule
             entity.Status = CaseStatus.Released;
             entity.ReleasedAtUtc = DateTimeOffset.UtcNow;
 
+            // 初始化各議題的流程狀態
+            var topicsWithTemplates = await db.CaseTopics
+                .Include(x => x.ConsensusCase)
+                .Where(x => x.CaseId == caseId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var topic in topicsWithTemplates)
+            {
+                // 這裡可以根據 TemplateTopicId 抓取預設流程 Json 並初始化
+                // 暫時將其標記為起始狀態
+                topic.CurrentStageId = "start-node"; 
+                topic.WorkflowStateJson = "{\"completedNodes\": []}";
+            }
+
             // 直接 Add 到 DbSet，不透過 navigation property 賦值，避免 EF fixup 問題
             db.DiscussionGroups.Add(new DiscussionGroup
             {
@@ -665,7 +682,7 @@ public static class CaseModule
             entity.ArchivedAtUtc,
             entity.FieldValues.OrderBy(x => x.SortOrder).Select(x => new CaseFieldValueContract(x.FieldKey, x.FieldLabel, x.Value, x.SortOrder)).ToList(),
             entity.Participants.OrderBy(x => x.Name).Select(x => new CaseParticipantContract(x.Id, x.Name, x.Department, x.RoleTitle, x.Responsibility, x.ParticipantRole, x.JoinStatus)).ToList(),
-            entity.Topics.OrderBy(x => x.SortOrder).Select(x => new CaseTopicContract(x.Id, x.Code, x.Name, x.Description, x.OwnerDepartmentHint, x.IsRequired, x.SortOrder, x.Status, x.LastSummary, x.LastConfidence, x.ConfirmationSource, x.ConfirmedBy, x.ConfirmedAtUtc, x.Owners.Select(o => new CaseTopicOwnerContract(o.EmployeeId, o.Name, o.Department)).ToList())).ToList(),
+            entity.Topics.OrderBy(x => x.SortOrder).Select(x => new CaseTopicContract(x.Id, x.Code, x.Name, x.Description, x.OwnerDepartmentHint, x.IsRequired, x.SortOrder, x.Status, x.LastSummary, x.LastConfidence, x.ConfirmationSource, x.ConfirmedBy, x.ConfirmedAtUtc, x.Owners.Select(o => new CaseTopicOwnerContract(o.EmployeeId, o.Name, o.Department)).ToList(), x.CurrentStageId, x.CurrentStageName)).ToList(),
             entity.DiscussionGroup is null ? null : new DiscussionGroupContract(entity.DiscussionGroup.Id, entity.DiscussionGroup.Provider, entity.DiscussionGroup.Name, entity.DiscussionGroup.ExternalGroupId, entity.DiscussionGroup.Status, entity.DiscussionGroup.CreatedAtUtc, entity.DiscussionGroup.ActivatedAtUtc, entity.DiscussionGroup.DissolvedAtUtc),
             latestSummary,
             entity.Status == CaseStatus.ReadyToClose,

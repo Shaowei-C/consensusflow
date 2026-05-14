@@ -1,3 +1,5 @@
+using ConsensusFlow.Api.Modules.Cases;
+using Microsoft.EntityFrameworkCore;
 using RabbitMQ.Client;
 
 namespace ConsensusFlow.Api.Modules.Integrations;
@@ -6,8 +8,11 @@ namespace ConsensusFlow.Api.Modules.Integrations;
 
 public interface IBotGroupService
 {
-    Task<string> CreateGroupAsync(string caseNumber, string groupName, CancellationToken cancellationToken = default);
-    Task InviteParticipantsAsync(string externalGroupId, IEnumerable<string> participantNames, CancellationToken cancellationToken = default);
+    Task<string> CreateGroupAsync(string caseNumber, string groupName, IEnumerable<string> participantEmails, CancellationToken cancellationToken = default);
+    Task SendMessageAsync(string externalGroupId, string message, IEnumerable<string> participantEmails, CancellationToken cancellationToken = default);
+    Task<string> GetChannelLogAsync(string channelId, CancellationToken cancellationToken = default);
+    Task InviteToChannelAsync(string channelId, IEnumerable<string> participantEmails, CancellationToken cancellationToken = default);
+    Task<string> GetChannelMembersAsync(string channelId, CancellationToken cancellationToken = default);
 }
 
 public interface IWriteBackService
@@ -25,22 +30,44 @@ public interface IWorkflowEventBus
 public sealed record CaseReleasedIntegrationRequested(Guid CaseId);
 public sealed record CaseMessageIngested(Guid CaseId, Guid MessageId);
 
+// ─── n8n API Models ───────────────────────────────
+
+public sealed record AiEvaluationResultRequest(bool IsCompleted, string Summary, decimal Confidence);
+
 // ─── Mock 實作 ───────────────────────────────────
 
 public sealed class MockBotGroupService(ILogger<MockBotGroupService> logger) : IBotGroupService
 {
-    public Task<string> CreateGroupAsync(string caseNumber, string groupName, CancellationToken cancellationToken = default)
+    public Task<string> CreateGroupAsync(string caseNumber, string groupName, IEnumerable<string> participantEmails, CancellationToken cancellationToken = default)
     {
         var shortId = Guid.NewGuid().ToString("N")[..6];
         var externalId = $"mock-group-{caseNumber.ToLowerInvariant()}-{shortId}";
-        logger.LogInformation("[MockBot] CreateGroupAsync: caseNumber={CaseNumber}, groupName={GroupName} → externalId={ExternalId}", caseNumber, groupName, externalId);
+        logger.LogInformation("[MockBot] CreateGroupAsync: caseNumber={CaseNumber}, groupName={GroupName}, participants={Participants} → externalId={ExternalId}", caseNumber, groupName, string.Join(", ", participantEmails), externalId);
         return Task.FromResult(externalId);
     }
 
-    public Task InviteParticipantsAsync(string externalGroupId, IEnumerable<string> participantNames, CancellationToken cancellationToken = default)
+    public Task SendMessageAsync(string externalGroupId, string message, IEnumerable<string> participantEmails, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[MockBot] InviteParticipantsAsync: groupId={GroupId}, participants={Participants}", externalGroupId, string.Join(", ", participantNames));
+        logger.LogInformation("[MockBot] SendMessageAsync: groupId={GroupId}, message={Message}, tags={Tags}", externalGroupId, message, string.Join(", ", participantEmails));
         return Task.CompletedTask;
+    }
+
+    public Task<string> GetChannelLogAsync(string channelId, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("[MockBot] GetChannelLogAsync: channelId={ChannelId}", channelId);
+        return Task.FromResult("[]");
+    }
+
+    public Task InviteToChannelAsync(string channelId, IEnumerable<string> participantEmails, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("[MockBot] InviteToChannelAsync: channelId={ChannelId}, participants={Participants}", channelId, string.Join(", ", participantEmails));
+        return Task.CompletedTask;
+    }
+
+    public Task<string> GetChannelMembersAsync(string channelId, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("[MockBot] GetChannelMembersAsync: channelId={ChannelId}", channelId);
+        return Task.FromResult("[]");
     }
 }
 
@@ -171,7 +198,20 @@ public static class IntegrationsModule
 {
     public static IServiceCollection AddIntegrationsModule(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IBotGroupService, MockBotGroupService>();
+        // 註冊 HR 員工查詢服務
+        services.AddScoped<IHrEmployeeService, HrEmployeeService>();
+
+        // 判斷是否使用真實的 N8N Bot (根據設定或預設不開啟以避免測試發送)
+        var useMockBot = configuration.GetValue<bool>("ConsensusFlow:N8N:UseMockBot", defaultValue: false);
+        if (useMockBot)
+        {
+            services.AddSingleton<IBotGroupService, MockBotGroupService>();
+        }
+        else
+        {
+            services.AddHttpClient("n8n-webhook");
+            services.AddSingleton<IBotGroupService, N8nBotGroupService>();
+        }
 
         var useMock = configuration.GetValue<bool>("ConsensusFlow:WriteBack:UseMock", defaultValue: true);
         if (useMock)
@@ -185,6 +225,10 @@ public static class IntegrationsModule
         }
 
         services.AddSingleton<IWorkflowEventBus, RabbitMqEventBus>();
+        
+        // 註冊背景事件消費者
+        services.AddHostedService<IntegrationBackgroundWorker>();
+
         return services;
     }
 
@@ -199,6 +243,92 @@ public static class IntegrationsModule
                 writeBackService = writeBack.GetType().Name,
                 status = "operational"
             }));
+
+        group.MapGet("/channels/{channelId}/active-topic", async (string channelId, ConsensusFlow.Api.Infrastructure.Persistence.ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var caseEntity = await db.Cases
+                .Include(x => x.DiscussionGroup)
+                .Include(x => x.Topics.OrderBy(t => t.SortOrder))
+                .FirstOrDefaultAsync(x => x.DiscussionGroup != null && x.DiscussionGroup.ExternalGroupId == channelId, cancellationToken);
+
+            if (caseEntity is null) return Results.NotFound(new { message = "Channel not found." });
+
+            var activeTopic = caseEntity.Topics.FirstOrDefault(x => x.Status == ConsensusFlow.Api.Modules.Cases.CaseTopicStatus.InDiscussion);
+            if (activeTopic is null) return Results.NotFound(new { message = "No active topic." });
+
+            var templateTopic = activeTopic.TemplateTopicId.HasValue 
+                ? await db.TemplateTopics.FirstOrDefaultAsync(x => x.Id == activeTopic.TemplateTopicId.Value, cancellationToken)
+                : null;
+
+            return Results.Ok(new
+            {
+                caseId = caseEntity.Id,
+                topicId = activeTopic.Id,
+                topicCode = activeTopic.Code,
+                topicName = activeTopic.Name,
+                aiInstructions = templateTopic?.AiInstructions ?? "",
+                completionCriteria = templateTopic?.CompletionCriteria ?? "",
+                triggersJson = templateTopic?.TriggersJson ?? "",
+                workflowStateJson = activeTopic.WorkflowStateJson,
+                currentStageId = activeTopic.CurrentStageId,
+                currentStageName = activeTopic.CurrentStageName
+            });
+        });
+
+        group.MapPost("/topics/{topicId:guid}/evaluate", async (Guid topicId, AiEvaluationResultRequest request, ConsensusFlow.Api.Infrastructure.Persistence.ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var topic = await db.CaseTopics.Include(x => x.ConsensusCase).ThenInclude(c => c!.Topics).FirstOrDefaultAsync(x => x.Id == topicId, cancellationToken);
+            if (topic is null) return Results.NotFound();
+
+            topic.LastSummary = request.Summary;
+            topic.LastConfidence = request.Confidence;
+
+            if (request.IsCompleted)
+            {
+                topic.Status = ConsensusFlow.Api.Modules.Cases.CaseTopicStatus.Confirmed;
+                topic.ConfirmedBy = "AI";
+                topic.ConfirmationSource = ConsensusFlow.Api.Modules.Cases.TopicConfirmationSource.AI;
+                topic.ConfirmedAtUtc = DateTimeOffset.UtcNow;
+                
+                if (topic.ConsensusCase != null)
+                {
+                    topic.ConsensusCase.Status = ConsensusFlow.Api.Modules.Cases.CaseWorkflow.ResolveProgressStatus(topic.ConsensusCase.Topics, hasConflicts: false);
+                }
+            }
+            
+            await db.SaveChangesAsync(cancellationToken);
+            return Results.Ok(new { message = "Evaluation recorded." });
+        });
+
+        // ─── 排程輪詢使用：列出所有有 Zoom Channel 且正在討論中的案件 ───
+        group.MapGet("/active-channels", async (ConsensusFlow.Api.Infrastructure.Persistence.ConsensusFlowDbContext db, CancellationToken cancellationToken) =>
+        {
+            var activeCases = await db.Cases
+                .Include(x => x.DiscussionGroup)
+                .Include(x => x.Topics.OrderBy(t => t.SortOrder))
+                .Where(x =>
+                    x.DiscussionGroup != null &&
+                    x.DiscussionGroup.Status == DiscussionGroupStatus.Active &&
+                    x.DiscussionGroup.ExternalGroupId != null &&
+                    (x.Status == CaseStatus.Released || x.Status == CaseStatus.InDiscussion))
+                .ToListAsync(cancellationToken);
+
+            var result = activeCases.Select(c =>
+            {
+                var activeTopic = c.Topics.FirstOrDefault(t => t.Status == CaseTopicStatus.InDiscussion);
+                return new
+                {
+                    caseId = c.Id,
+                    caseNumber = c.CaseNumber,
+                    channelId = c.DiscussionGroup!.ExternalGroupId,
+                    hasActiveTopic = activeTopic != null,
+                    activeTopicId = activeTopic?.Id,
+                    activeTopicName = activeTopic?.Name
+                };
+            }).ToList();
+
+            return Results.Ok(result);
+        });
 
         return app;
     }

@@ -2,6 +2,7 @@ using ConsensusFlow.Api.Modules.AI;
 using ConsensusFlow.Api.Modules.Audit;
 using ConsensusFlow.Api.Modules.Cases;
 using ConsensusFlow.Api.Modules.Closure;
+using ConsensusFlow.Api.Modules.DataSources;
 using ConsensusFlow.Api.Modules.Templates;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,10 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
     public DbSet<TemplateVersion> TemplateVersions => Set<TemplateVersion>();
     public DbSet<TemplateField> TemplateFields => Set<TemplateField>();
     public DbSet<TemplateTopic> TemplateTopics => Set<TemplateTopic>();
+    public DbSet<WorkflowTemplate> WorkflowTemplates => Set<WorkflowTemplate>();
+
+    // DataSources
+    public DbSet<DataSourceRegistry> DataSourceRegistries => Set<DataSourceRegistry>();
 
     // Cases
     public DbSet<ConsensusCase> Cases => Set<ConsensusCase>();
@@ -38,6 +43,16 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // DataSources
+        modelBuilder.Entity<DataSourceRegistry>(b =>
+        {
+            b.ToTable("datasource_registry");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.SourceConfigJson).HasColumnType("text");
+            b.Property(x => x.OutputSchemaJson).HasColumnType("text");
+            b.Property(x => x.ParamsJson).HasColumnType("text");
+        });
+
         // Templates
         modelBuilder.Entity<FormTemplate>(b =>
         {
@@ -87,6 +102,17 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
             b.Property(x => x.Name).HasMaxLength(128);
             b.Property(x => x.Description).HasMaxLength(2000);
             b.Property(x => x.OwnerDepartmentHint).HasMaxLength(128);
+            b.Property(x => x.WorkflowJson).HasColumnType("text");
+            b.Property(x => x.AiInstructions).HasColumnType("text");
+            b.Property(x => x.TriggersJson).HasColumnType("text");
+        });
+
+        modelBuilder.Entity<WorkflowTemplate>(b =>
+        {
+            b.ToTable("workflow_templates");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(128);
+            b.Property(x => x.WorkflowJson).HasColumnType("text");
         });
 
         // Cases
@@ -164,6 +190,9 @@ public sealed class ConsensusFlowDbContext(DbContextOptions<ConsensusFlowDbConte
             b.Property(x => x.OwnerDepartmentHint).HasMaxLength(128);
             b.Property(x => x.LastSummary).HasMaxLength(4000);
             b.Property(x => x.ConfirmedBy).HasMaxLength(128);
+            b.Property(x => x.WorkflowStateJson).HasColumnType("text");
+            b.Property(x => x.CurrentStageId).HasMaxLength(64);
+            b.Property(x => x.CurrentStageName).HasMaxLength(256);
             b.HasMany(x => x.Owners)
                 .WithOne(x => x.Topic)
                 .HasForeignKey(x => x.TopicId)
